@@ -71,26 +71,45 @@
         .escudo-grande { width: 72px; height: 72px; font-size: 3.6rem; }
         .nom-corto { display: none; }
 
-        /* Lista de partidos */
+        /* Lista de partidos: mismo diseño que el historial de toromatch.html (.mode-col y .mode-badge de styles.css 6.1) */
         .fechas-lista { display: flex; flex-direction: column; gap: 10px; max-height: 460px; overflow-y: auto; padding-right: 4px; }
-        .partido { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 10px 12px; cursor: pointer; transition: 0.2s; }
+        .partido { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 10px 15px; cursor: pointer; transition: 0.2s; }
         .partido:hover { border-color: var(--gold); }
-        .partido-main { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+        .partido .mode-badge { font-size: 1.2rem; }
+        .est-fin { color: var(--mint); text-shadow: 0 0 8px rgba(var(--mint-rgb), 0.4); }
+        .est-prox { color: var(--cyan); text-shadow: 0 0 8px rgba(var(--cyan-rgb), 0.4); }
+        .partido-main { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
         .partido-eq { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: bold; }
         .partido-eq.local { justify-content: flex-end; text-align: right; }
         .partido-eq span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .partido-eq.gana { color: var(--mint); }
-        .marcador { font-size: 1.3rem; font-weight: 900; min-width: 64px; text-align: center; white-space: nowrap; }
-        .marcador.pendiente { font-size: 1rem; color: var(--text-muted); }
-        .marcador small { display: block; font-size: 0.7rem; color: var(--gold); }
-        .partido-meta { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; font-size: 0.82rem; color: var(--text-soft); }
-        .partido-meta .sep { color: #555; }
-        .chip { background: var(--border); color: #fff; padding: 1px 8px; border-radius: 4px; font-size: 0.75rem; }
-        .chip.replay { background: rgba(var(--cyan-rgb), 0.15); color: var(--cyan); }
-        .partido-acciones { display: inline-flex; gap: 14px; margin-left: 6px; }
-        .partido-acciones i { cursor: pointer; color: var(--text-soft); padding: 4px; }
-        .partido-acciones .fa-pen:hover { color: var(--gold); }
-        .partido-acciones .fa-trash:hover { color: var(--red-light); }
+        .marcador { white-space: nowrap; text-align: center; background: rgba(0,0,0,0.5); padding: 4px 12px; border-radius: 8px; border: 1px solid #333; font-size: 1.1rem; font-weight: bold; color: #fff; }
+        .marcador.pendiente { color: var(--text-muted); font-size: 0.9rem; }
+        .marcador small { display: block; font-size: 0.7rem; font-weight: normal; color: var(--gold); }
+        .partido-fecha { width: 90px; flex-shrink: 0; text-align: center; color: var(--text-muted); font-size: 0.85rem; line-height: 1.3; }
+        .partido-tipo { width: 80px; flex-shrink: 0; padding: 0 10px; border-left: 1px solid #444; text-align: center; font-size: 0.8rem; font-weight: bold; color: var(--text-soft); overflow-wrap: anywhere; }
+        .partido-acciones { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-shrink: 0; width: 24px; }
+        .partido-acciones:has(.fa-pen) { width: 100px; } /* ancho fijo: las columnas quedan alineadas con o sin repetición */
+        .partido-acciones i { cursor: pointer; padding: 4px; font-size: 1rem; transition: 0.2s; }
+        .partido-acciones .fa-clapperboard { color: var(--cyan); cursor: default; }
+        .partido-acciones .fa-pen { color: #3498db; }
+        .partido-acciones .fa-pen:hover { color: #5dade2; }
+        .partido-acciones .fa-trash { color: var(--red); }
+        .partido-acciones .fa-trash:hover { color: #ff4d4d; }
+        /* Celular: equipos arriba y, debajo en una línea, estado, fecha, grupo y acciones (la lista tiene scroll) */
+        @media (max-width: 600px) {
+            .partido { flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px 8px; }
+            .partido-main { order: -1; flex-basis: 100%; padding-bottom: 8px; border-bottom: 1px solid #444; }
+            .partido .mode-col { width: auto; margin: 0; padding: 0 8px 0 0; border-bottom: none; border-right: 1px solid #444; }
+            .partido .mode-badge { width: 20px; height: 20px; font-size: 0.95rem; }
+            .partido-fecha { width: auto; font-size: 0.78rem; }
+            .partido-fecha br { display: none; }
+            .partido-tipo { width: auto; padding: 0 8px; font-size: 0.78rem; }
+            .partido-acciones, .partido-acciones:has(.fa-pen) { width: auto; gap: 6px; padding-left: 6px; border-left: 1px solid #444; }
+            .partido-acciones:has(.fa-pen) { flex-basis: 100%; justify-content: center; gap: 18px; padding-left: 0; border-left: none; } /* gestionador: en su propia línea */
+            .partido-acciones i { padding: 2px; }
+            .partido-acciones:empty { display: none; }
+        }
 
         /* Cuadro de llaves */
         .caja-bracket { padding: 20px 15px 15px; background-color: rgba(2, 8, 20, 0.85); background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 40px 40px; }
@@ -333,8 +352,7 @@
             .nom-corto { display: inline; }
             .equipo-link .nom-largo { display: inline; }
             .nav-pill { min-width: 140px; padding: 10px 16px; }
-            .partido { padding: 10px 8px; }
-            .marcador { min-width: 52px; font-size: 1.15rem; }
+            .marcador { padding: 4px 8px; }
             .det-cols { grid-template-columns: 1fr; }
             .det-goles { font-size: 1.8rem; }
             .escudo-grande { width: 56px; height: 56px; font-size: 2.8rem; }
@@ -959,24 +977,25 @@
             const centro = m.jugado
                 ? `<div class="marcador">${m.goles_eq1} - ${m.goles_eq2}${tienePenales(m) ? `<small>(${m.penales_eq1} - ${m.penales_eq2} pen.)</small>` : ''}</div>`
                 : '<div class="marcador pendiente">VS</div>';
-            const meta = [
-                m.fase === 'grupo' ? (m.grupo ? escapeHtml(nombreGrupo(m.grupo)) : '') : `Llave ${(m.llave || 0) + 1}`,
-                escapeHtml(fechaTexto(m)),
-                escapeHtml(horaTexto(m))
-            ].filter(Boolean).map(t => `<span>${t}</span>`).join('<span class="sep">|</span>');
-            const chips = (m.jugado ? '<span class="chip">Finalizado</span>' : '') +
-                (m.replay ? '<span class="chip replay" title="Tiene repetición"><i class="fa-solid fa-clapperboard"></i></span>' : '');
+            const tipo = m.fase === 'grupo' ? (m.grupo ? escapeHtml(nombreGrupo(m.grupo)) : 'Grupos') : `Llave ${(m.llave || 0) + 1}`;
+            const fecha = [fechaTexto(m), horaTexto(m)].filter(Boolean).map(escapeHtml).join(' <br>');
             const id = escapeHtml(m.id);
-            const acciones = canEdit
-                ? `<span class="partido-acciones"><i class="fa-solid fa-pen" data-accion="editar" data-id="${id}" title="Editar"></i><i class="fa-solid fa-trash" data-accion="borrar" data-id="${id}" title="Borrar"></i></span>`
-                : '';
+            const acciones = (m.replay ? '<i class="fa-solid fa-clapperboard" title="Tiene repetición"></i>' : '') + (canEdit
+                ? `<i class="fa-solid fa-pen" data-accion="editar" data-id="${id}" title="Editar"></i><i class="fa-solid fa-trash" data-accion="borrar" data-id="${id}" title="Borrar"></i>`
+                : '');
+            const estado = m.jugado
+                ? '<span class="mode-badge est-fin" title="Finalizado"><i class="fa-solid fa-check"></i></span>'
+                : '<span class="mode-badge est-prox" title="Por jugar"><i class="fa-regular fa-calendar"></i></span>';
             return `<div class="partido" data-partido="${id}">
+                <div class="mode-col">${estado}</div>
                 <div class="partido-main">
                     <div class="partido-eq local${g === 1 ? ' gana' : ''}">${nombreHtml(e1)}${escudoHtml(e1)}</div>
                     ${centro}
                     <div class="partido-eq${g === 2 ? ' gana' : ''}">${escudoHtml(e2)}${nombreHtml(e2)}</div>
                 </div>
-                <div class="partido-meta">${meta}${chips}${acciones}</div>
+                <div class="partido-fecha">${fecha}</div>
+                <div class="partido-tipo">${tipo}</div>
+                <div class="partido-acciones">${acciones}</div>
             </div>`;
         }
 

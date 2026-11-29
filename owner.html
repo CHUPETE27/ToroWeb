@@ -213,8 +213,14 @@
                         </div>
 
                         <div class="box">
-                            <h3><i class="fa-solid fa-users-shield"></i> Admins Activos</h3>
+                            <div class="host-tabs lista-tabs" role="tablist">
+                                <div class="h-tab active" id="tabListaAdmins" role="tab" tabindex="0" onclick="switchLista('admins')"><i class="fa-solid fa-users-shield"></i> Admins Activos</div>
+                                <div class="h-tab" id="tabListaVips" role="tab" tabindex="0" onclick="switchLista('vips')"><i class="fa-solid fa-crown"></i> VIPs Activos</div>
+                            </div>
                             <ul id="adminsUlList" class="player-list-room">
+                                <li style="justify-content: center; color:#7d7d7d;"><i class="fa-solid fa-spinner fa-spin"></i> Cargando lista...</li>
+                            </ul>
+                            <ul id="vipsUlList" class="player-list-room interactive" style="display: none;">
                                 <li style="justify-content: center; color:#7d7d7d;"><i class="fa-solid fa-spinner fa-spin"></i> Cargando lista...</li>
                             </ul>
                         </div>
@@ -281,7 +287,7 @@
             if (currentBot === botName) return;
             currentBot = botName;
             
-            document.querySelectorAll('.h-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.h-tab[id^="tab-"]').forEach(t => t.classList.remove('active'));
             document.getElementById('tab-' + botName).classList.add('active');
             
             document.getElementById('hostTokenInput').value = '';
@@ -552,7 +558,7 @@
             document.getElementById('vistaAceptadas').style.display = vista === 'aceptadas' ? '' : 'none';
             if (vista === 'aceptadas' && !aceptadasCargadas) cargarAceptadas();
         }
-        document.querySelectorAll('.owner-tabs .h-tab').forEach(t => t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } }));
+        document.querySelectorAll('.owner-tabs .h-tab, .lista-tabs .h-tab').forEach(t => t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } }));
 
         async function cargarAceptadas() {
             const ul = document.getElementById('aceptadasUlList');
@@ -608,16 +614,8 @@
                     ul.innerHTML = '';
                     data.admins.forEach(admin => {
                         const isBoss = admin.numericId === 1;
-                        let discordInfo;
-                        if (admin.discordName) {
-                            const visible = admin.discordDisplayName && admin.discordDisplayName !== admin.discordName ? ` (${escapeHtml(admin.discordDisplayName)})` : '';
-                            discordInfo = `<span class="discord-tag"><i class="fa-brands fa-discord"></i> ${escapeHtml(admin.discordName)}${visible}</span>`;
-                        } else if (admin.discordId) {
-                            discordInfo = `<span class="discord-tag" title="No se pudo obtener el nick de Discord"><i class="fa-brands fa-discord"></i> ID: ${escapeHtml(admin.discordId)}</span>`;
-                        } else {
-                            discordInfo = `<span class="discord-tag"><i class="fa-solid fa-link-slash"></i> No vinculado</span>`;
-                        }
-                        
+                        const discordInfo = discordTag(admin);
+
                         const actionBtn = isBoss 
                             ? `<button class="btn-boss"><i class="fa-solid fa-crown"></i> OWNER</button>`
                             : `<button class="btn-revocar" data-name="${escapeHtml(admin.name)}" onclick="quitarAdminDirecto(${admin.numericId}, this.dataset.name)"><i class="fa-solid fa-trash-can"></i> Revocar</button>`;
@@ -627,7 +625,7 @@
                                 <div class="info-col" style="cursor: pointer;" onclick="abrirPlayerDetailsOwner(${admin.numericId})">
                                     <span style="display: flex; align-items: center; gap: 10px;">
                                         <span class="id-badge">#${admin.numericId}</span> 
-                                        <strong style="color:white; font-size: 1.15rem; letter-spacing: 0.5px;">${escapeHtml(admin.name)}</strong>
+                                        <stro@everyone por la chucha las horas del tesoro aweonaos entren@everyone por la chucha las horas del tesoro aweonaos entrenkng style="color:white; font-size: 1.15rem; letter-spacing: 0.5px;">${escapeHtml(admin.name)}</strong>
                                     </span>
                                     ${discordInfo}
                                 </div>
@@ -644,6 +642,115 @@
                 }
             } catch (error) {
                 ul.innerHTML = '<li style="justify-content: center; color:#cc2a2a;">Error de conexión con el servidor.</li>';
+            }
+        }
+
+        function discordTag(p) {
+            if (p.discordName) {
+                const visible = p.discordDisplayName && p.discordDisplayName !== p.discordName ? ` (${escapeHtml(p.discordDisplayName)})` : '';
+                return `<span class="discord-tag"><i class="fa-brands fa-discord"></i> ${escapeHtml(p.discordName)}${visible}</span>`;
+            }
+            if (p.discordId) return `<span class="discord-tag" title="No se pudo obtener el nick de Discord"><i class="fa-brands fa-discord"></i> ID: ${escapeHtml(p.discordId)}</span>`;
+            return `<span class="discord-tag"><i class="fa-solid fa-link-slash"></i> No vinculado</span>`;
+        }
+
+        // ===== VIPs ACTIVOS =====
+        let listaVips = [];
+        let vipsCargados = false;
+        const ORIGEN_VIP = { comprado: '💳 Comprado', regalado: '🎁 Regalado', boost: '🚀 Por boost' };
+        const fechaCL = f => new Date(f).toLocaleString('es-CL', { timeZone: 'America/Santiago', dateStyle: 'medium', timeStyle: 'short' });
+
+        function switchLista(lista) {
+            const vips = lista === 'vips';
+            document.getElementById('tabListaAdmins').classList.toggle('active', !vips);
+            document.getElementById('tabListaVips').classList.toggle('active', vips);
+            document.getElementById('adminsUlList').style.display = vips ? 'none' : '';
+            document.getElementById('vipsUlList').style.display = vips ? '' : 'none';
+            if (vips && !vipsCargados) cargarListaVips();
+        }
+
+        async function cargarListaVips() {
+            const ul = document.getElementById('vipsUlList');
+            try {
+                const res = await fetch(`https://torobot-izu5.onrender.com/api/owner/vips?numericId=${loggedId}&token=${token}`);
+                const data = await res.json();
+                if (!data.success) {
+                    ul.innerHTML = `<li style="justify-content: center; color:#cc2a2a;">${escapeHtml(data.message || 'No se pudo cargar la lista.')}</li>`;
+                    return;
+                }
+                vipsCargados = true;
+                listaVips = data.vips;
+                if (!listaVips.length) {
+                    ul.innerHTML = '<li style="justify-content: center; color:#7d7d7d;">No hay VIPs activos.</li>';
+                    return;
+                }
+                ul.innerHTML = listaVips.map((vip, i) => {
+                    const duracion = vip.vipExpiration ? `Hasta ${escapeHtml(fechaCL(vip.vipExpiration))}` : 'Permanente';
+                    // Admins (con Discord) y boosters recuperan el VIP solos: el backend no deja revocarlo
+                    const fijo = vip.numericId === 1 || vip.vipBoost || (vip.isAdmin && vip.discordId);
+                    const actionBtn = fijo
+                        ? `<button class="btn-boss" onclick="event.stopPropagation(); verVip(${i})">${vip.vipBoost ? '<i class="fa-solid fa-rocket"></i> BOOST' : '<i class="fa-solid fa-crown"></i> ADMIN'}</button>`
+                        : `<button class="btn-revocar" onclick="event.stopPropagation(); quitarVipDirecto(${i})"><i class="fa-solid fa-trash-can"></i> Revocar</button>`;
+                    return `
+                        <li onclick="verVip(${i})">
+                            <div class="info-col">
+                                <span style="display: flex; align-items: center; gap: 10px;">
+                                    <span class="id-badge">#${vip.numericId}</span>
+                                    <strong style="color:white; font-size: 1.15rem; letter-spacing: 0.5px;">${escapeHtml(vip.name)}</strong>
+                                </span>
+                                ${discordTag(vip)}
+                                <span class="discord-tag"><i class="fa-solid fa-hourglass-half"></i> ${duracion}</span>
+                            </div>
+                            <div>${actionBtn}</div>
+                        </li>`;
+                }).join('');
+            } catch (e) {
+                ul.innerHTML = '<li style="justify-content: center; color:#cc2a2a;">Error de conexión con el servidor.</li>';
+            }
+        }
+
+        function verVip(i) {
+            const vip = listaVips[i];
+            if (!vip) return;
+            const lineas = [
+                `ID: #${vip.numericId}`,
+                `Origen: ${ORIGEN_VIP[vip.origen] || ORIGEN_VIP.regalado}`,
+                vip.vipExpiration ? `Tipo: ⏳ Con duración\nExpira: ${fechaCL(vip.vipExpiration)}` : 'Tipo: ♾️ Permanente'
+            ];
+            if (vip.vipBoost) {
+                lineas.push(vip.vipBoostPrevio && new Date(vip.vipBoostPrevio) > new Date()
+                    ? `Al terminar el boost le queda VIP hasta: ${fechaCL(vip.vipBoostPrevio)}`
+                    : 'Al terminar el boost pierde el VIP.');
+            }
+            if (vip.isAdmin) lineas.push('Es admin: tiene VIP permanente por su cargo.');
+            if (vip.compras && vip.compras.length) {
+                lineas.push('', `Compras (${vip.compras.length}):`);
+                vip.compras.slice(0, 5).forEach(c => lineas.push(`• ${fechaCL(c.fecha)} — ${c.meses === 'permanente' ? 'Permanente' : c.meses + (c.meses === 1 ? ' mes' : ' meses')} — $${Number(c.monto || 0).toLocaleString('es-CL')}`));
+                if (vip.compras.length > 5) lineas.push(`… y ${vip.compras.length - 5} más`);
+            }
+            ThUI.open({ tone: 'info', title: vip.name, text: lineas.join('\n'), okText: 'Cerrar', cancelText: null });
+        }
+
+        async function quitarVipDirecto(i) {
+            const vip = listaVips[i];
+            if (!vip) return;
+            const confirmed = await showCustomConfirm("Revocar VIP", `🚨 ¿Seguro que deseas quitarle el VIP a ${vip.name} (ID: #${vip.numericId})?`, true);
+            if (!confirmed) return;
+            try {
+                const res = await fetch('https://torobot-izu5.onrender.com/api/owner/vips/remove', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ numericId: loggedId, token: token, targetId: vip.numericId })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    await showCustomAlert("VIP Revocado", `${vip.name} ya no es VIP.`, true);
+                    cargarListaVips();
+                } else {
+                    await showCustomAlert("Error", data.message || 'No se pudo quitar el VIP.');
+                }
+            } catch (e) {
+                await showCustomAlert("Error de Red", "No se pudo conectar al servidor.");
             }
         }
 
