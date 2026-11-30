@@ -492,7 +492,7 @@
                 const alts = Array.isArray(data.alts) ? data.alts : [];
                 const tieneIp = data.hasIp ?? (alts.length > 0);
                 if (!tieneIp) {
-                    altsList.innerHTML = '<li style="color: #e1bc56; justify-content: center;"><i class="fa-solid fa-triangle-exclamation"></i> No tiene IP registrada.</li>';
+                    altsList.innerHTML = '<li style="color: #5dc8e8; justify-content: center;"><i class="fa-solid fa-triangle-exclamation"></i> No tiene IP registrada.</li>';
                 } else if (alts.length === 0) {
                     altsList.innerHTML = '<li style="color: #2df2c1; justify-content: center;"><i class="fa-solid fa-check"></i> No se encontraron otras cuentas.</li>';
                 } else {

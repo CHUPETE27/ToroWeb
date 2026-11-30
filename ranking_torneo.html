@@ -26,21 +26,21 @@
         .tabs-container { align-items: center; }
         /* Interruptor Totales / Promedios */
         .switch-modo { display: inline-flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.5); border: 1px solid var(--border); border-radius: 25px; padding: 6px 14px; color: var(--text-muted); font: inherit; font-weight: bold; cursor: pointer; }
-        .switch-modo .lbl-total { color: var(--gold); }
+        .switch-modo .lbl-total { color: var(--accent); }
         .switch-modo[aria-checked="true"] .lbl-total { color: var(--text-muted); }
-        .switch-modo[aria-checked="true"] .lbl-prom { color: var(--gold); }
+        .switch-modo[aria-checked="true"] .lbl-prom { color: var(--accent); }
         .switch-pista { position: relative; width: 46px; height: 24px; border-radius: 12px; background: #111; border: 2px solid #555; transition: 0.2s; flex-shrink: 0; }
         .switch-bola { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--text-soft); transition: 0.2s; }
-        .switch-modo[aria-checked="true"] .switch-pista { border-color: var(--gold); }
-        .switch-modo[aria-checked="true"] .switch-bola { left: 24px; background: var(--gold); }
-        .switch-modo:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        .switch-modo[aria-checked="true"] .switch-pista { border-color: var(--accent); }
+        .switch-modo[aria-checked="true"] .switch-bola { left: 24px; background: var(--accent); }
+        .switch-modo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
         .tabla-ranking { min-width: 0; }
         .tabla-ranking th, .tabla-ranking td { padding: 12px 8px; }
         .tabla-ranking td { cursor: default; }
         .tabla-ranking .izq { text-align: left; }
         .tabla-ranking .col-jugador { width: 45%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
-        .tabla-ranking .col-activa { color: var(--gold); font-weight: bold; }
+        .tabla-ranking .col-activa { color: var(--accent); font-weight: bold; }
         .equipo-celda { display: inline-flex; align-items: center; gap: 8px; }
         .escudo { width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; }
         .escudo-vacio { display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); }

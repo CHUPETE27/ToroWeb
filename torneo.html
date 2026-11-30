@@ -23,13 +23,13 @@
         /* Selector principal: mismo estilo que admin.html */
         .main-toggle-container { display: flex; justify-content: center; background: rgba(0,0,0,0.5); padding: 5px; border-radius: 12px; border: 1px solid #333; width: 100%; max-width: 480px; margin: 0 auto; }
         .main-toggle-btn { flex: 1; padding: 12px; background: transparent; color: #7d7d7d; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; border-radius: 8px; font-size: 1.1rem; }
-        .main-toggle-btn.active { background: #e1bc56; color: #111; box-shadow: 0 0 10px rgba(255, 211, 66, 0.3); }
+        .main-toggle-btn.active { background: #5dc8e8; color: #111; box-shadow: 0 0 10px rgba(93, 200, 232, 0.3); }
         .main-toggle-btn:hover:not(.active) { color: #fff; }
 
         /* Botones de gestionador: todos con el mismo estilo; el ícono marca la acción (rojo = borra datos) */
         .gestor-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; margin: 0 auto; }
         .gestor-bar .btn-estandar { flex: 1 1 160px; width: auto; max-width: 210px; margin: 0; padding: 10px 12px; font-size: 0.95rem; line-height: 1.2; text-align: center; }
-        .gestor-bar .btn-estandar i { color: var(--gold); margin-right: 4px; }
+        .gestor-bar .btn-estandar i { color: var(--accent); margin-right: 4px; }
         .gestor-bar .btn-reiniciar i { color: var(--red-light); }
         .gestor-bar .btn-reiniciar:hover:not(:disabled) { border-color: var(--red-light); }
 
@@ -43,26 +43,26 @@
 
         /* Navegación ◀ [Grupo A] ▶ debajo de cada caja */
         .nav-pill-row { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 14px; }
-        .nav-flecha { background: none; border: none; color: var(--gold); font-size: 2.4rem; cursor: pointer; line-height: 1; padding: 0 6px; transition: 0.2s; }
+        .nav-flecha { background: none; border: none; color: var(--accent); font-size: 2.4rem; cursor: pointer; line-height: 1; padding: 0 6px; transition: 0.2s; }
         .nav-flecha:hover:not(:disabled) { transform: scale(1.15); }
         .nav-flecha:disabled { color: #444; cursor: default; }
-        .nav-pill { background: rgba(0,0,0,0.5); border: 1px solid var(--border); border-radius: 25px; padding: 10px 24px; min-width: 170px; text-align: center; font-weight: bold; color: var(--gold); }
+        .nav-pill { background: rgba(0,0,0,0.5); border: 1px solid var(--border); border-radius: 25px; padding: 10px 24px; min-width: 170px; text-align: center; font-weight: bold; color: var(--accent); }
 
         /* Tabla de posiciones */
         .caja-tabla { padding: 8px 16px 6px; }
         .tabla-wrap { overflow-x: auto; }
         .tabla-torneo { min-width: 0; }
         /* Cabecera sin fondo propio: así no queda un bloque oscuro cortado por el borde redondeado de la caja */
-        .tabla-torneo th { padding: 14px 8px 12px; font-size: 1rem; background: transparent; border-bottom: 2px solid rgba(var(--gold-rgb), 0.35); }
+        .tabla-torneo th { padding: 14px 8px 12px; font-size: 1rem; background: transparent; border-bottom: 2px solid rgba(var(--accent-rgb), 0.35); }
         .tabla-torneo th.col-equipo { font-size: 1.1rem; letter-spacing: 0.5px; }
         .tabla-torneo tbody tr:last-child td { border-bottom: none; }
         .tabla-torneo td { padding: 10px 8px; font-size: 1rem; cursor: default; }
         .tabla-torneo .col-equipo { text-align: left; width: 100%; max-width: 0; }
         .tabla-torneo .col-pos { color: var(--text-muted); width: 34px; }
-        .tabla-torneo .col-pts { color: var(--gold); font-weight: bold; }
+        .tabla-torneo .col-pts { color: var(--accent); font-weight: bold; }
         .tabla-torneo tr.clasifica td:first-child { box-shadow: inset 3px 0 var(--mint); }
         .equipo-link { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; background: none; border: 0; padding: 0; color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
-        .equipo-link:hover { color: var(--gold); }
+        .equipo-link:hover { color: var(--accent); }
         .equipo-link .nom-largo { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
         .equipo-link .nom-corto { display: none !important; }
 
@@ -74,7 +74,7 @@
         /* Lista de partidos: mismo diseño que el historial de toromatch.html (.mode-col y .mode-badge de styles.css 6.1) */
         .fechas-lista { display: flex; flex-direction: column; gap: 10px; max-height: 460px; overflow-y: auto; padding-right: 4px; }
         .partido { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 10px 15px; cursor: pointer; transition: 0.2s; }
-        .partido:hover { border-color: var(--gold); }
+        .partido:hover { border-color: var(--accent); }
         .partido .mode-badge { font-size: 1.2rem; }
         .est-fin { color: var(--mint); text-shadow: 0 0 8px rgba(var(--mint-rgb), 0.4); }
         .est-prox { color: var(--cyan); text-shadow: 0 0 8px rgba(var(--cyan-rgb), 0.4); }
@@ -85,7 +85,7 @@
         .partido-eq.gana { color: var(--mint); }
         .marcador { white-space: nowrap; text-align: center; background: rgba(0,0,0,0.5); padding: 4px 12px; border-radius: 8px; border: 1px solid #333; font-size: 1.1rem; font-weight: bold; color: #fff; }
         .marcador.pendiente { color: var(--text-muted); font-size: 0.9rem; }
-        .marcador small { display: block; font-size: 0.7rem; font-weight: normal; color: var(--gold); }
+        .marcador small { display: block; font-size: 0.7rem; font-weight: normal; color: var(--accent); }
         .partido-fecha { width: 90px; flex-shrink: 0; text-align: center; color: var(--text-muted); font-size: 0.85rem; line-height: 1.3; }
         .partido-tipo { width: 80px; flex-shrink: 0; padding: 0 10px; border-left: 1px solid #444; text-align: center; font-size: 0.8rem; font-weight: bold; color: var(--text-soft); overflow-wrap: anywhere; }
         .partido-acciones { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-shrink: 0; width: 24px; }
@@ -117,22 +117,22 @@
         .bracket { display: flex; gap: 24px; width: max-content; min-width: 100%; justify-content: center; padding: 4px 4px 44px; }
         .bracket > .vacio { width: 100%; padding: 30px 0; }
         .ronda { display: flex; flex-direction: column; width: 175px; flex-shrink: 0; }
-        .ronda-titulo { text-align: center; color: var(--gold); font-weight: bold; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; white-space: nowrap; }
+        .ronda-titulo { text-align: center; color: var(--accent); font-weight: bold; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; white-space: nowrap; }
         .ronda-cuerpo { flex: 1; display: flex; flex-direction: column; }
         .par { flex: 1; display: flex; flex-direction: column; position: relative; }
         .slot { flex: 1; display: flex; align-items: center; position: relative; padding: 8px 0; }
         .llave-wrap { position: relative; width: 100%; }
         .llave { width: 100%; background: #111827; border: 1px solid #2a3344; border-radius: 8px; overflow: hidden; cursor: pointer; transition: 0.2s; }
-        .llave:hover { border-color: var(--gold); }
+        .llave:hover { border-color: var(--accent); }
         .llave.sin-partido { cursor: default; }
         .llave.sin-partido:hover { border-color: #2a3344; }
-        .final .llave { border-color: var(--gold); box-shadow: 0 0 14px rgba(var(--gold-rgb), 0.35); }
+        .final .llave { border-color: var(--accent); box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.35); }
         .llave-eq { display: flex; align-items: center; gap: 7px; padding: 6px 8px; font-size: 0.85rem; }
         .llave-eq + .llave-eq { border-top: 1px solid #222; }
         .llave-eq .escudo { width: 20px; height: 20px; font-size: 1rem; }
         .llave-eq .nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .llave-eq .goles { font-weight: 900; white-space: nowrap; }
-        .llave-eq .goles small { font-weight: normal; color: var(--gold); margin-left: 2px; }
+        .llave-eq .goles small { font-weight: normal; color: var(--accent); margin-left: 2px; }
         .llave-eq.gana { color: var(--mint); }
         .llave-eq.vacio { color: var(--text-muted); font-style: italic; }
         .campeon { position: absolute; top: calc(100% + 8px); left: -20px; right: -20px; text-align: center; color: var(--gold); font-weight: bold; font-size: 0.9rem; overflow-wrap: anywhere; }
@@ -157,7 +157,7 @@
         .bracket-fs-lienzo { position: absolute; left: 0; top: 0; width: max-content; transform-origin: 0 0; }
         .bracket-fs-controles { position: absolute; top: 15px; right: 15px; display: flex; gap: 8px; z-index: 2; }
         .bracket-fs-controles button { width: 42px; height: 42px; border-radius: 50%; background: rgba(0,0,0,0.7); color: #fff; border: 1px solid #444; cursor: pointer; font-size: 1rem; transition: 0.2s; }
-        .bracket-fs-controles button:hover { border-color: var(--gold); color: var(--gold); }
+        .bracket-fs-controles button:hover { border-color: var(--accent); color: var(--accent); }
         .bracket-fs-ayuda { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); width: 90%; margin: 0; text-align: center; color: var(--text-muted); font-size: 0.85rem; pointer-events: none; }
 
         /* Ventanas */
@@ -170,16 +170,16 @@
         .det-titulo { font-size: 1rem !important; color: var(--text-soft) !important; text-transform: uppercase; letter-spacing: 1px; }
         .det-marcador { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; margin: 10px 0; }
         .det-eq { background: none; border: 0; padding: 0; color: #fff; font: inherit; font-weight: bold; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; min-width: 0; overflow-wrap: anywhere; text-align: center; }
-        .det-eq:hover span { color: var(--gold); }
+        .det-eq:hover span { color: var(--accent); }
         .det-eq.gana span { color: var(--mint); }
         .det-goles { font-size: 2.2rem; font-weight: 900; text-align: center; white-space: nowrap; }
-        .det-goles small { display: block; font-size: 0.8rem; color: var(--gold); font-weight: bold; }
+        .det-goles small { display: block; font-size: 0.8rem; color: var(--accent); font-weight: bold; }
         .det-fecha { text-align: center; color: var(--text-soft); margin: 0 0 15px; }
         .det-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         .det-cols ul { list-style: none; margin: 0; padding: 6px 12px; background: rgba(0,0,0,0.35); border: 1px solid var(--border); border-radius: 10px; }
         .det-cols li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #222; font-size: 0.9rem; overflow-wrap: anywhere; }
         .det-cols li:last-child { border-bottom: none; }
-        .det-iconos { display: flex; gap: 8px; color: var(--gold); white-space: nowrap; }
+        .det-iconos { display: flex; gap: 8px; color: var(--accent); white-space: nowrap; }
         .det-iconos .ag { color: var(--red-light); font-weight: bold; }
         .det-mvp { text-align: center; color: var(--text-soft); margin: 12px 0 0; }
         .det-mvp i { color: var(--gold); }
@@ -198,22 +198,22 @@
         #modalPartido .modal-content { max-width: 620px; }
         .mp-tabs { margin: 0 0 16px; }
         .mp-tabs .tab { background: none; border: 0; border-bottom: 2px solid transparent; font: inherit; font-weight: bold; }
-        .mp-tabs .tab.active { border-bottom-color: var(--gold); }
-        .mp-tabs .tab:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+        .mp-tabs .tab.active { border-bottom-color: var(--accent); }
+        .mp-tabs .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
         #mpTabStats .ayuda { margin-bottom: 4px; }
         .st-equipo { background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 10px; padding: 4px 10px 6px; margin-top: 12px; }
-        .st-equipo h4 { display: flex; align-items: center; gap: 8px; color: var(--gold); margin: 8px 0 4px; overflow-wrap: anywhere; }
+        .st-equipo h4 { display: flex; align-items: center; gap: 8px; color: var(--accent); margin: 8px 0 4px; overflow-wrap: anywhere; }
         .st-equipo h4 .st-goles { margin-left: auto; color: #fff; white-space: nowrap; }
         .st-wrap { overflow-x: auto; }
         .st-tabla { min-width: 0; }
         .st-tabla th, .st-tabla td { padding: 6px 4px; font-size: 0.9rem; cursor: default; }
         /* Cabecera sin bloque de fondo: no queda cortada por el borde redondeado de la caja */
-        .st-tabla th { background: transparent; border-bottom: 2px solid rgba(var(--gold-rgb), 0.35); }
+        .st-tabla th { background: transparent; border-bottom: 2px solid rgba(var(--accent-rgb), 0.35); }
         .st-tabla tbody tr:last-child td { border-bottom: none; }
         .st-tabla tr:hover td { background: none; }
         .st-tabla .st-nombre { text-align: left; white-space: normal; overflow-wrap: anywhere; width: 100%; }
         .st-tabla input[type="number"] { width: 46px; background: #111; border: 1px solid #444; color: #fff; border-radius: 6px; padding: 6px 2px; text-align: center; font-size: 0.95rem; outline: none; }
-        .st-tabla input[type="number"]:focus { border-color: var(--gold); }
+        .st-tabla input[type="number"]:focus { border-color: var(--accent); }
         .st-tabla input[type="checkbox"], .st-tabla input[type="radio"] { margin: 0; }
         .st-sin-mvp { margin-top: 12px; }
 
@@ -223,13 +223,13 @@
         .sg-equipo { display: flex; align-items: center; gap: 8px; font-weight: bold; min-width: 0; overflow-wrap: anywhere; }
         .sg-bombos { display: flex; gap: 4px; flex-wrap: wrap; }
         .bombo-pill { min-width: 32px; height: 32px; padding: 0 6px; border-radius: 16px; border: 1px solid #555; background: #111; color: var(--text-soft); font-weight: bold; cursor: pointer; transition: 0.2s; }
-        .bombo-pill:hover { border-color: var(--gold); }
-        .bombo-pill.active { background: var(--gold); border-color: var(--gold); color: #111; }
+        .bombo-pill:hover { border-color: var(--accent); }
+        .bombo-pill.active { background: var(--accent); border-color: var(--accent); color: #111; }
 
         #modalCruces .modal-content { max-width: 560px; }
         .cruces-lista { counter-reset: cruce; display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow-y: auto; padding-right: 4px; }
         .cruce-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 6px; align-items: center; }
-        .cruce-num::before { counter-increment: cruce; content: counter(cruce); color: var(--gold); font-weight: bold; }
+        .cruce-num::before { counter-increment: cruce; content: counter(cruce); color: var(--accent); font-weight: bold; }
         .cruce-fila select.select-torohax { min-width: 0; min-height: 42px; padding: 10px 28px 10px 10px; font-size: 0.9rem; background-position: calc(100% - 16px) 18px, calc(100% - 10px) 18px; }
         .cruce-vs { color: var(--text-muted); font-size: 0.8rem; }
         .cruce-quitar { background: none; border: 0; color: var(--text-soft); cursor: pointer; padding: 6px; }
@@ -238,10 +238,10 @@
 
         #modalEquipo .modal-content { max-width: 480px; text-align: center; }
         .ficha-top { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-        .ficha-top h3 { margin: 6px 0 0; color: var(--gold); font-size: 1.5rem; overflow-wrap: anywhere; }
+        .ficha-top h3 { margin: 6px 0 0; color: var(--accent); font-size: 1.5rem; overflow-wrap: anywhere; }
         .ficha-abrev { font-family: monospace; color: var(--cyan); border: 1px solid rgba(var(--cyan-rgb), 0.4); padding: 2px 8px; border-radius: 4px; }
         #fichaDiscord { display: inline-flex; align-items: center; gap: 8px; margin: 14px 0 4px; }
-        .ficha-seccion { color: var(--gold); text-transform: uppercase; font-size: 0.95rem; letter-spacing: 1px; margin: 18px 0 10px !important; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+        .ficha-seccion { color: var(--accent); text-transform: uppercase; font-size: 0.95rem; letter-spacing: 1px; margin: 18px 0 10px !important; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
         .ficha-kits { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; }
         .ficha-kit { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--text-soft); }
         .hax-avatar-preview.kit-mini { width: 64px; height: 64px; font-size: 1.2rem; border-width: 3px; }
@@ -263,7 +263,7 @@
         .eq-fila { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.35); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
         .eq-nombre { flex: 1; min-width: 0; font-weight: bold; overflow-wrap: anywhere; }
         .eq-fila button { background: none; border: 0; color: var(--text-soft); cursor: pointer; padding: 6px; font-size: 1rem; }
-        .eq-fila button:hover { color: var(--gold); }
+        .eq-fila button:hover { color: var(--accent); }
         .eq-fila .eq-borrar:hover { color: var(--red-light); }
         #btnNuevoEquipo { width: 100%; margin: 0; }
         .escudo-edit { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -274,8 +274,8 @@
         #fichaEditar { margin: 18px auto 0; width: 100%; }
         .jug-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
         .jug-cabecera label { margin: 0; }
-        .jug-add { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--gold); background: rgba(0,0,0,0.4); color: var(--gold); cursor: pointer; transition: 0.2s; flex-shrink: 0; }
-        .jug-add:hover { background: var(--gold); color: #111; }
+        .jug-add { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--accent); background: rgba(0,0,0,0.4); color: var(--accent); cursor: pointer; transition: 0.2s; flex-shrink: 0; }
+        .jug-add:hover { background: var(--accent); color: #111; }
         .jug-lista { display: flex; flex-direction: column; gap: 8px; max-height: 40vh; overflow-y: auto; padding-right: 4px; }
         .jug-fila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
         /* Nombre e ID arriba (el ID de 18 números necesita el ancho), el rol abajo y quitar a la derecha */
@@ -283,12 +283,12 @@
         .jug-fila .jug-quitar { grid-column: 3; grid-row: 1 / span 2; }
         .jug-fila select.select-torohax { min-width: 0; min-height: 42px; padding: 10px 28px 10px 10px; font-size: 0.9rem; background-position: calc(100% - 16px) 18px, calc(100% - 10px) 18px; }
         .jug-tope { color: var(--text-muted); font-size: 0.85rem; font-weight: normal; }
-        .ficha-rol { margin-left: 6px; font-size: 0.72rem; font-weight: bold; color: #111; background: var(--gold); border-radius: 4px; padding: 1px 5px; }
+        .ficha-rol { margin-left: 6px; font-size: 0.72rem; font-weight: bold; color: #111; background: var(--accent); border-radius: 4px; padding: 1px 5px; }
         .ficha-rol.sub { background: var(--cyan); }
         /* Switch de formato (mismo diseño que el de ranking_torneo.html) */
         .formato-row { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px; }
         .formato-row .btn-estandar { width: auto; margin: 0; padding: 8px 16px; font-size: 0.95rem; }
-        .formato-row .btn-estandar i { color: var(--gold); margin-right: 4px; }
+        .formato-row .btn-estandar i { color: var(--accent); margin-right: 4px; }
         /* Salas ToroCup */
         #modalSalas .modal-content { max-width: 560px; }
         #modalDivisiones .modal-content { max-width: 640px; }
@@ -297,20 +297,20 @@
         .sala-card.active { display: flex; }
         .sala-punto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #555; margin-left: 6px; vertical-align: middle; }
         .sala-punto.on { background: var(--mint); }
-        .sala-punto.wait { background: var(--gold); }
+        .sala-punto.wait { background: var(--accent); }
         .sala-estado-box { width: 100%; box-sizing: border-box; padding: 20px; border-radius: 10px; background: rgba(0,0,0,0.5); border: 1px solid #333; }
         .sala-estado { font-size: 1.6rem; color: #7d7d7d; display: flex; align-items: center; justify-content: center; text-transform: uppercase; }
         .sala-estado.on { color: var(--mint); }
-        .sala-estado.wait { color: var(--gold); }
+        .sala-estado.wait { color: var(--accent); }
         .sala-estado .status-light { width: 18px; height: 18px; flex-shrink: 0; }
         .sala-desc { color: #bdc3c7; font-size: 0.95rem; margin: 8px 0 0; }
         .sala-accesos { margin-top: 18px; background: #111; padding: 16px; border-radius: 8px; border: 1px solid var(--cyan); display: flex; flex-direction: column; gap: 12px; }
         .sala-accesos:empty { display: none; }
         .sala-fila { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; color: #bdc3c7; min-width: 0; }
         .sala-fila a { color: var(--cyan); font-weight: bold; text-decoration: none; overflow-wrap: anywhere; }
-        .sala-fila code { color: var(--gold); font-family: monospace; font-size: 1.1rem; background: rgba(0,0,0,0.5); padding: 4px 10px; border-radius: 5px; border: 1px solid #444; overflow-wrap: anywhere; }
+        .sala-fila code { color: var(--accent); font-family: monospace; font-size: 1.1rem; background: rgba(0,0,0,0.5); padding: 4px 10px; border-radius: 5px; border: 1px solid #444; overflow-wrap: anywhere; }
         .sala-fila code.admin { color: var(--mint); }
-        .sala-titulo { color: var(--gold); font-weight: bold; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        .sala-titulo { color: var(--accent); font-weight: bold; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
         .sala-info { font-size: 0.9rem; color: var(--text-soft); overflow-wrap: anywhere; }
         .sala-info:empty { display: none; }
         .sala-info b { color: #fff; }
@@ -322,14 +322,14 @@
         .sala-acciones .btn-token-link { margin: 0; }
         .sala-acciones .btn-estandar { width: auto; margin: 0; padding: 12px 26px; font-size: 1rem; }
         .switch-modo { display: inline-flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.5); border: 1px solid var(--border); border-radius: 25px; padding: 6px 14px; color: var(--text-muted); font: inherit; font-weight: bold; cursor: pointer; }
-        .switch-modo .lbl-a { color: var(--gold); }
+        .switch-modo .lbl-a { color: var(--accent); }
         .switch-modo[aria-checked="true"] .lbl-a { color: var(--text-muted); }
-        .switch-modo[aria-checked="true"] .lbl-b { color: var(--gold); }
+        .switch-modo[aria-checked="true"] .lbl-b { color: var(--accent); }
         .switch-pista { position: relative; width: 46px; height: 24px; border-radius: 12px; background: #111; border: 2px solid #555; transition: 0.2s; flex-shrink: 0; }
         .switch-bola { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--text-soft); transition: 0.2s; }
-        .switch-modo[aria-checked="true"] .switch-pista { border-color: var(--gold); }
-        .switch-modo[aria-checked="true"] .switch-bola { left: 24px; background: var(--gold); }
-        .switch-modo:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        .switch-modo[aria-checked="true"] .switch-pista { border-color: var(--accent); }
+        .switch-modo[aria-checked="true"] .switch-bola { left: 24px; background: var(--accent); }
+        .switch-modo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         .switch-modo:disabled { opacity: 0.6; cursor: wait; }
         .modal-form .jug-fila input { min-width: 0; margin: 0; }
         .jug-id { font-family: monospace; }
