@@ -1616,16 +1616,52 @@
     /* ---------- Adición: se lee del anuncio de la sala ---------- */
     // Real Futsal y express_RealFutsal.js (sin límite en HaxBall): "Se añaden 1 minuto y 30 segundos de adición". Vale
     // también otra forma de decirlo, por si otra sala lo anuncia distinto: se añade/agrega/suma, "de descuento", "tiempo
-    // añadido", 2 min, 30 seg, 2', +1:30. Tiene que nombrar la adición y un tiempo con su unidad: "30% de descuento",
-    // "silenciado 5 minutos" o "Tiempo Extra" (el alargue) no lo son. Devuelve los segundos, o null.
-    const RE_ADICION_DICE = /adici[oó]n|\bde descuento|tiempo (?:a[ñn]adido|agregado|adicional)|minutos? adicionales|\bse (?:a[ñn]ade|agrega|suma|adiciona)n?\b/i;
+    // añadido/adicional/de reposición", "Descuento: 3'", "Adición: +2" (minutos), en palabras ("dos minutos", "un minuto
+    // y medio", "medio minuto"), con decimales (1,5 minutos), en inglés ("added time", "stoppage time") o portugués
+    // ("acréscimos"). Tiene que nombrar la adición y un tiempo: "30% de descuento", "silenciado 5 minutos", "Gol del
+    // descuento al 8:30" o "Tiempo Extra" (el alargue) no lo son. Devuelve los segundos, o null.
+    const RE_ADICION_DICE = /adici[oó]n|\bde descuento|\bdescuento\s*[:=]|tiempo (?:a[ñn]adido|agregado|adicional|de descuento|de reposici[oó]n)|minutos? adicionales|\bse (?:a[ñn]ade|agrega|suma|adiciona)n?\b|\b(?:added|stoppage|injury) time\b|acr[eé]scimos?/i;
+    const PALABRA_NUM = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+    // Un número en cifras (con decimales) o en palabras, que no sea la cola de otra palabra o número
+    const NUM_ADICION = /(?<![\p{L}\d])(\d{1,3}(?:[.,]\d+)?|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|one|two|three|four|five|six|seven|eight|nine|ten)/.source;
+    const RE_MIN_ADICION = new RegExp(NUM_ADICION + /\s*(?:minutos?|minutes?|mins?(?!\p{L})|['’′])(\s*y\s*medio)?/.source, 'iu');
+    const RE_SEG_ADICION = new RegExp(NUM_ADICION + /\s*(?:segundos?|seconds?|segs?(?!\p{L})|secs?(?!\p{L})|s(?!\p{L})|["”″])/.source, 'iu');
+    const RE_MIN_DESPUES = new RegExp(/minutos?(?: de (?:adici[oó]n|descuento|reposici[oó]n))?\s*[:=]\s*\+?/.source + NUM_ADICION, 'iu'); // "Minutos de descuento: 3"
+    const numeroAdicion = x => (Object.hasOwn(PALABRA_NUM, x.toLowerCase()) ? PALABRA_NUM[x.toLowerCase()] : Number(x.replace(',', '.')));
     function leerAdicion(texto) {
         const t = String(texto);
         if (!RE_ADICION_DICE.test(t) || /%|ficha/i.test(t)) return null;
         const reloj = /(\d{1,2}):([0-5]\d)(?!\d)/.exec(t);
         if (reloj) return Number(reloj[1]) * 60 + Number(reloj[2]);
-        const min = /(\d{1,2})\s*(?:minutos?|mins?\b|['’′])/i.exec(t), seg = /(\d{1,3})\s*(?:segundos?|segs?\b|s\b|["”″])/i.exec(t);
-        return min || seg ? (min ? Number(min[1]) * 60 : 0) + (seg ? Number(seg[1]) : 0) : null;
+        const min = RE_MIN_ADICION.exec(t) || RE_MIN_DESPUES.exec(t), seg = RE_SEG_ADICION.exec(t);
+        if (min || seg || /\bmedio minuto\b/i.test(t)) {
+            const m = min ? numeroAdicion(min[1]) * 60 + (min[2] ? 30 : 0) : (/\bmedio minuto\b/i.test(t) ? 30 : 0);
+            return Math.round(m + (seg ? numeroAdicion(seg[1]) : 0));
+        }
+        const solo = /\+\s*(\d{1,2})(?![\d:.,'’′"”″])/.exec(t); // "Adición: +2": sin unidad, minutos
+        return solo && Number(solo[1]) <= 15 ? Number(solo[1]) * 60 : null;
+    }
+
+    /* ---------- Equipos del partido: se leen del anuncio de la sala ---------- */
+    // Una sala que no es de ToroHax (o un equipo que no está en equipos.js, como los de la ToroCup) puede anunciar quién
+    // juega: "🔴 Colo-Colo vs U. de Chile 🔵", "Colo-Colo 🆚 Universidad de Chile", "Local 2 - Visita contra …". Tiene que
+    // ser toda la línea (sin nada más que adornos y el marcador). Primero va el rojo, salvo que 🔵 aparezca antes que 🔴.
+    // Un nombre de equipos.js (sin importar mayúsculas, tildes ni letras decorativas) queda como está escrito ahí, para su
+    // escudo y abreviatura; otro queda tal cual. Devuelve [rojo, azul] o null.
+    const RE_ROJO = /🔴|🟥|❤️/u, RE_AZUL = /🔵|🟦|💙/u;
+    function leerEquiposAnuncio(texto, grupos) {
+        const t = String(texto).replace(/🆚/gu, ' vs ');
+        const limpio = t.replace(/[^\p{L}\p{N}\s.'’&()\-]/gu, ' ').replace(/\s+/g, ' ').trim();
+        const m = /^(.+?) (?:vs\.?|contra) (.+)$/i.exec(limpio);
+        if (!m) return null;
+        const lado = x => x.replace(/^[\s\d.\-]+|[\s\d.\-]+$/g, '').trim(); // sin el marcador ("Colo-Colo 2")
+        const nombres = [lado(m[1]), lado(m[2])];
+        if (!nombres.every(n => n.length >= 2 && n.length <= 30 && /\p{L}/u.test(n) && n.split(' ').length <= 4)) return null;
+        const conocidos = new Map();
+        for (const g of grupos || raiz.TORO_EQUIPOS || []) for (const e of g.equipos || []) conocidos.set(buscable(e.nombre), e.nombre);
+        const r = nombres.map(n => conocidos.get(buscable(n)) || n);
+        const iR = t.search(RE_ROJO), iA = t.search(RE_AZUL);
+        return iR >= 0 && iA >= 0 && iA < iR ? [r[1], r[0]] : r;
     }
 
     /* ---------- Tanda de penales: se lee de los anuncios de las salas ---------- */
@@ -1848,7 +1884,7 @@ select.toro-abierto.toro-arriba { border-top-left-radius: 0 !important; border-t
     }
 
     raiz.ToroKitRender = {
-        claveEscudo, SILUETA_ESCUDO, codigoDe, equiposDeFirmas, gruposDelPartido, leerAdicion, ordenRanking, sortearClima, sonidoClima, impactoGol, pasoFpsAuto, textoToroMatch, pintarEscudo, MARCADOR_CSS, crearMarcador, dibujarMarcadorLienzo, fijarPosicion, fijarApariencia, nuevaTanda, anotarPenal, vistaTanda, tandaSigue, TANDA_RELOJ_MAX, RE_INICIO_TANDA, RE_FIN_TANDA,
+        claveEscudo, SILUETA_ESCUDO, codigoDe, equiposDeFirmas, gruposDelPartido, leerAdicion, leerEquiposAnuncio, ordenRanking, sortearClima, sonidoClima, impactoGol, pasoFpsAuto, textoToroMatch, pintarEscudo, MARCADOR_CSS, crearMarcador, dibujarMarcadorLienzo, fijarPosicion, fijarApariencia, nuevaTanda, anotarPenal, vistaTanda, tandaSigue, TANDA_RELOJ_MAX, RE_INICIO_TANDA, RE_FIN_TANDA,
         FUENTES, URL_FUENTES, FUENTE_GOOGLE, CLAVE_FUENTE, FORMAS, CON_GROSOR, PATRONES, CON_SEMILLA, CON_DENSIDAD, MAX_CONTENIDO, ESTILOS_DEGRADADO, MAX_PUNTOS, MAX_COLORES_DEGRADADO, SALAS,
         hex, anguloInterno, gradosDeInterno, coincideFirma, firmasDeEquipo, coincideKit, aVector, sanear, MAX_KITS,
         base, capas, buscable, codigoDeEnlace, esEmoji, letrasDe, texto, textoHaxball, renderizar, lienzo, lienzoCapas, cargarImagenes, cargarFuenteGoogle, cargarFuenteArchivo, desplegables

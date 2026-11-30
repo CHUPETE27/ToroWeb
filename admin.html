@@ -312,7 +312,7 @@
 
             <div style="margin-bottom: 15px;">
                 <button class="alts-btn" id="btnWarnsToggle" onclick="toggleWarnsAccordion()">
-                    <span><i class="fa-solid fa-triangle-exclamation" style="color: #5dc8e8;"></i> Warns</span>
+                    <span style="color: #f39c12;"><i class="fa-solid fa-triangle-exclamation"></i> Warns</span>
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <span id="warnsBadge" style="background: #cc2a2a; color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.8rem; display: none;">0</span>
                         <i class="fa-solid fa-chevron-down" id="warnsChevron"></i>
@@ -627,6 +627,18 @@
         function abrirBanById(banId) {
             const ban = globalBans.find(b => b._id === banId);
             if (ban) abrirModalBanByObj(ban);
+        }
+
+        // Botón "Detalles" del perfil: banId viene de /api/admin/player-details (un backend viejo no lo manda: se busca por ID o auth)
+        async function abrirBanDeJugador(banId, numericId, auth) {
+            const buscar = () => globalBans.find(b => banId ? String(b._id) === banId : (b.numericId === numericId || (auth && b.auth === auth)));
+            let ban = Array.isArray(globalBans) ? buscar() : null;
+            if (!ban) {
+                await cargarListaBaneos();
+                ban = Array.isArray(globalBans) ? buscar() : null;
+            }
+            if (ban) abrirModalBanByObj(ban);
+            else ThUI.open({ tone: 'error', title: 'Baneo no encontrado', text: 'No se encontró el baneo en la lista. Puede que haya expirado.', okText: 'Aceptar', cancelText: null });
         }
 
         function abrirModalBanByObj(ban) {
@@ -1072,7 +1084,7 @@
                 if (data.banStatus !== "No") {
                     const btnVerBan = document.getElementById('btnVerBanPlayer');
                     btnVerBan.style.display = 'inline-block';
-                    btnVerBan.onclick = () => buscarBanEnLista(p.numericId, p.auth);
+                    btnVerBan.onclick = () => abrirBanDeJugador(data.banId, p.numericId, p.auth);
                 }
 
                 const warns = data.warns || p.warns || [];
@@ -1095,8 +1107,8 @@
                         
                         warnsList.innerHTML += `
                             <li style="display:flex; flex-direction:column; padding:10px; border-bottom:1px solid #444; align-items:flex-start;">
-                                <span style="color:#5dc8e8; font-weight:bold;"><i class="fa-solid fa-triangle-exclamation"></i> Warn #${i+1}</span>
-                                <span style="color:#bdc3c7; font-size:0.9rem; margin-top:5px;"><strong>Razón:</strong> ${reason}</span>
+                                <span style="color:#f39c12; font-weight:bold;"><i class="fa-solid fa-triangle-exclamation"></i> Warn #${i+1}</span>
+                                <span style="color:#bdc3c7; font-size:0.9rem; margin-top:5px;"><strong>Razón:</strong> ${escapeHtml(reason)}</span>
                                 <span style="color:#7d7d7d; font-size:0.8rem; margin-top:5px;"><i class="fa-regular fa-clock"></i> ${dateStr}</span>
                             </li>
                         `;
