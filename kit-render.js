@@ -1190,22 +1190,25 @@
     }
 
     /* ---------- Marcador: lo usan el motor (en la sala), el editor de posiciones (carcasa) y el visor de la web ---------- */
-    const CODIGOS = {
-        'Colo-Colo': 'C-C', 'U. De Chile': 'UCH', 'U. De Concepción': 'UDC', 'U. La Calera': 'ULC', 'D. Concepción': 'DCO', 'D. Copiapó': 'COP',
-        'Cobreloa': 'CLO', 'Cobresal': 'CSA', 'Barnechea': 'BNE', 'ToroHax': 'THX', 'Audax Italiano': 'AUD', 'Bayern Múnich': 'BAY', 'Boca Juniors': 'BOC',
-        'Coquimbo Unido': 'COQ', 'Curicó Unido': 'CUR', 'Inter de Milán': 'INT', 'Manchester City': 'MCI', 'Manchester United': 'MUN', 'Real Madrid': 'RMA',
-        'River Plate': 'RIV', 'San Felipe': 'USF', 'San Luis': 'SLU', 'San Marcos de Arica': 'SMA', 'Atletico de Madrid': 'ATM', 'AC Milan': 'ACM', 'PSG': 'PSG'
-    };
-    // Manda la abreviatura del backend (abr de KIT_COLORS, en equipos.js); sin ella, CODIGOS y la regla de siempre.
+    // Abreviatura del marcador, del menú de la sala, del ranking, de los clips y del visor. Manda la del equipo en la lista de
+    // la sala (abr de KIT_COLORS de bot.js y de EQUIPOS_DATABASE de express, en equipos.js): la misma que usan JT, RF y
+    // ToroMatch en sus anuncios. Un equipo sin ella (salas ajenas, equipos anunciados) sigue la regla del owner (noviembre
+    // de 2026), máximo 3 letras, sin "de", "la" ni "del", sin puntos, signos ni tildes (la Ñ queda): una palabra = sus 3
+    // primeras letras ("Everton" EVE); dos = la primera letra de la primera y las 2 primeras de la segunda ("Real Madrid"
+    // RMA); tres = la primera de cada una ("D. Santa Cruz" DSC); más de tres = la primera de la primera, de la segunda y de
+    // la última ("Real Club Deportivo Espanyol" RCE).
     // grupos: los de equipos.js (el motor los recibe en cfg; la carcasa y el visor tienen TORO_EQUIPOS).
     function codigoDe(nombre, grupos) {
         for (const g of grupos || raiz.TORO_EQUIPOS || []) {
             const e = g && Array.isArray(g.equipos) && g.equipos.find(x => x.nombre === nombre && x.abr);
             if (e) return e.abr;
         }
-        if (CODIGOS[nombre]) return CODIGOS[nombre];
-        const palabras = nombre.split(/\s+/).filter(p => !/^(de|la|del)$/i.test(p));
-        return (palabras.length > 1 ? palabras.map(p => p[0]).join('') : nombre.replace(/[^\p{L}]/gu, '').slice(0, 3)).toUpperCase();
+        const p = String(nombre || '').normalize('NFD').replace(/[̀-̂̄-ͯ]/g, '').normalize('NFC')
+            .split(/\s+/).filter(x => !/^(de|la|del)$/i.test(x))
+            .map(x => x.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean);
+        const c = p.length === 1 ? p[0].slice(0, 3) : p.length === 2 ? p[0][0] + p[1].slice(0, 2)
+            : p.length === 3 ? p[0][0] + p[1][0] + p[2][0] : p.length ? p[0][0] + p[1][0] + p[p.length - 1][0] : '';
+        return c.toUpperCase();
     }
 
     // Nombre del equipo de cada firma según grupos de equipos.js; null si no aparece o dos equipos tienen esos colores.
@@ -1604,11 +1607,10 @@
             else if (l1 >= 0 && l0 < 0) invertir = l1 === 0;
         }
         const filas = invertir ? [f[1], f[0]] : f;
-        const corto = e => (e.length <= 4 ? e.toUpperCase() : codigoDe(e));
         return {
             filas,
-            rojo: ini ? ini.rojo : { codigo: corto(filas[0].etiqueta) || 'RED', firma: null, escudo: null },
-            azul: ini ? ini.azul : { codigo: corto(filas[1].etiqueta) || 'BLU', firma: null, escudo: null },
+            rojo: ini ? ini.rojo : { codigo: codigoDe(filas[0].etiqueta) || 'RED', firma: null, escudo: null },
+            azul: ini ? ini.azul : { codigo: codigoDe(filas[1].etiqueta) || 'BLU', firma: null, escudo: null },
             goles: ini ? ini.goles : ['-', '-']
         };
     }

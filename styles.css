@@ -806,7 +806,7 @@ footer {
     letter-spacing: -1px;
 }
 
-.mode-fs { color: var(--accent); text-shadow: 0 0 8px rgba(var(--accent-rgb), 0.4); }
+.mode-fs { color: #d4af37; text-shadow: 0 0 8px rgba(212, 175, 55, 0.4); }
 .mode-rf { color: var(--red-light); text-shadow: 0 0 8px rgba(231, 76, 60, 0.4); }
 .mode-rs { color: #10b945; text-shadow: 0 0 8px rgba(8, 136, 59, 0.4); }
 .mode-na { color: var(--text-muted); }
