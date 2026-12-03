@@ -152,6 +152,13 @@
         const n = [...texto].length;
         t.setAttribute('font-size', n > 12 ? Math.max(8, base * 12 / n).toFixed(1) : String(base));
     }
+    // Camiseta de una especial (k: lo mismo que /colors de HaxBall); se dibuja con svgAvatarHaxball de diseñador_bola.js
+    const HEX = /^[0-9A-Fa-f]{6}$/;
+    const kitDe = c => {
+        const k = c.e && c.k;
+        return k && Number.isFinite(k.angulo) && HEX.test(k.texto) && Array.isArray(k.colores) && k.colores.length >= 1 && k.colores.length <= 3
+            && k.colores.every(x => HEX.test(x)) && typeof svgAvatarHaxball === 'function' ? k : null;
+    };
     function imagenCentro(c) {
         if (c.e && /^[a-z0-9-]+\.webp$/.test(c.img || '')) return { src: `album/especiales/${c.img}`, contener: c.enc === 'c' };
         if (/^\d{5,25}\/(a_)?[0-9a-f]{32}$/.test(c.a || '')) return { src: `https://cdn.discordapp.com/avatars/${c.a}.webp?size=128`, contener: false };
@@ -176,6 +183,11 @@
         const fondo = document.createElementNS(NS, 'circle');
         fondo.setAttribute('cx', CENTRO.cx); fondo.setAttribute('cy', CENTRO.cy); fondo.setAttribute('r', CENTRO.r);
         fondo.setAttribute('fill', '#101417');
+        const kit = kitDe(c);
+        if (kit) {
+            g.append(fondo, svgAvatarHaxball(kit.colores.map(x => `#${x}`), kit.angulo, `#${kit.texto}`, CENTRO.cx, CENTRO.cy, CENTRO.r * 0.92));
+            return svg;
+        }
         const { src, contener } = imagenCentro(c);
         const img = document.createElementNS(NS, 'image');
         const lado = contener ? CENTRO.r * 1.5 : CENTRO.r * 2;
@@ -209,8 +221,104 @@
     const disponibles = f => f.cantidad - (pegadaDe(f.cardId) === f.key ? 1 : 0);
     const esExclusiva = f => { const c = est.porId.get(f.cardId); return !c || c.r !== f.rareza; };
     const repetidas = f => (pegadaDe(f.cardId) ? disponibles(f) : f.cantidad - 1);
+    // Espacios vacíos del álbum que ya puedes llenar (en el orden del álbum)
+    const porPegar = () => est.cat.cartas.filter(c => !pegadaDe(c.id) && variantes(c.id).length);
     const ordenFigu = (a, b) => (est.orden.has(a.cardId) ? est.orden.get(a.cardId) : 1e9) - (est.orden.has(b.cardId) ? est.orden.get(b.cardId) : 1e9)
         || a.cardId.localeCompare(b.cardId) || (est.rango[a.rareza] - est.rango[b.rareza]);
+
+    // ---------- Sonidos (Web Audio, sin archivos) ----------
+    const sonido = (() => {
+        let ctx = null, salida = null;
+        let activo = localStorage.getItem('toroHaxAlbumSonido') !== '0';
+        // El navegador solo deja sonar después de un toque: se crea o se reanuda en cada pointerdown (conectar)
+        function audio() {
+            if (!activo) return null;
+            if (!ctx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return null;
+                ctx = new AC();
+                salida = ctx.createGain();
+                salida.gain.value = 0.55;
+                salida.connect(ctx.destination);
+            }
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            return ctx;
+        }
+        // Ruido blanco; con grano, a golpes desparejos (las fibras del papel al rasgarse)
+        function ruido(seg, grano) {
+            const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * seg), ctx.sampleRate);
+            const d = b.getChannelData(0);
+            const paso = grano ? Math.max(1, Math.floor(ctx.sampleRate * grano)) : 0;
+            let amp = 1;
+            for (let i = 0; i < d.length; i++) {
+                if (paso && i % paso === 0) amp = 0.2 + 0.8 * Math.random() ** 2;
+                d[i] = (Math.random() * 2 - 1) * amp;
+            }
+            const s = ctx.createBufferSource();
+            s.buffer = b;
+            return s;
+        }
+        function volumen(t0, ataque, dur, vol) {
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.exponentialRampToValueAtTime(vol, t0 + ataque);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+            g.connect(salida);
+            return g;
+        }
+        function filtro(tipo, desde, hasta, t0, dur, q = 0.9) {
+            const f = ctx.createBiquadFilter();
+            f.type = tipo;
+            f.Q.value = q;
+            f.frequency.setValueAtTime(desde, t0);
+            if (hasta) f.frequency.exponentialRampToValueAtTime(hasta, t0 + dur);
+            return f;
+        }
+        return {
+            get activo() { return activo; },
+            alternar() { activo = !activo; localStorage.setItem('toroHaxAlbumSonido', activo ? '1' : '0'); if (activo) audio(); return activo; },
+            despertar: audio,
+            rasgar() {
+                if (!audio()) return;
+                const t = ctx.currentTime, s = ruido(0.62, 0.006);
+                s.connect(filtro('bandpass', 1100, 4200, t, 0.55)).connect(volumen(t, 0.03, 0.62, 0.9));
+                s.start(t);
+            },
+            voltear() {
+                if (!audio()) return;
+                const t = ctx.currentTime, s = ruido(0.2);
+                s.connect(filtro('bandpass', 800, 3600, t, 0.16, 0.7)).connect(volumen(t, 0.025, 0.2, 0.3));
+                s.start(t);
+            },
+            // Campanitas al dar vuelta una figurita rara: más notas cuanto más rara
+            brillo(rareza) {
+                const notas = { super_rara: 2, epica: 3, mitica: 4, legendaria: 6 }[rareza];
+                if (!notas || !audio()) return;
+                const t = ctx.currentTime, largo = rareza === 'legendaria' ? 1.5 : 0.9;
+                [1046.5, 1318.5, 1568, 2093, 2637, 3136].slice(0, notas).forEach((hz, i) => {
+                    const o = ctx.createOscillator(), ti = t + i * 0.09;
+                    o.type = 'triangle';
+                    o.frequency.value = hz;
+                    o.connect(volumen(ti, 0.01, largo, 0.2));
+                    o.start(ti);
+                    o.stop(ti + largo + 0.05);
+                });
+            },
+            // Pegar: el golpe de la mano sobre la hoja y el papel
+            pegar() {
+                if (!audio()) return;
+                const t = ctx.currentTime, o = ctx.createOscillator(), s = ruido(0.09);
+                o.type = 'sine';
+                o.frequency.setValueAtTime(150, t);
+                o.frequency.exponentialRampToValueAtTime(55, t + 0.12);
+                o.connect(volumen(t, 0.004, 0.17, 0.8));
+                o.start(t);
+                o.stop(t + 0.2);
+                s.connect(filtro('lowpass', 1800, 0, t, 0)).connect(volumen(t, 0.003, 0.09, 0.45));
+                s.start(t);
+            }
+        };
+    })();
 
     // ---------- Avisos ----------
     let avisoTimer = null;
@@ -235,6 +343,16 @@
         const hechas = est.cat.cartas.filter(c => pegadaDe(c.id)).length;
         $('#datoProgreso').textContent = `${fmt(hechas)} / ${fmt(total)}`;
         $('#barraProgreso').style.width = `${total ? (100 * hechas / total).toFixed(2) : 0}%`;
+        const n = porPegar().length;
+        $('#numPorPegar').textContent = fmt(n);
+        $('#btnPorPegar').disabled = !n;
+    }
+
+    function pintarSonido() {
+        const b = $('#btnSonido');
+        $('i', b).className = `fa-solid ${sonido.activo ? 'fa-volume-high' : 'fa-volume-xmark'}`;
+        $('b', b).textContent = sonido.activo ? 'Sí' : 'No';
+        b.setAttribute('aria-pressed', String(sonido.activo));
     }
 
     function mostrarVista(v) {
@@ -306,7 +424,7 @@
         titulo.appendChild(crear('small', null, `${etiquetaCarta(primera)} – ${etiquetaCarta(ultima)}`));
         const grid = crear('div', 'pagina-grid');
         p.cartas.forEach(c => grid.appendChild(renderHueco(c)));
-        el.append(titulo, grid, crear('span', 'pagina-num', String(i)));
+        el.append(titulo, grid, crear('span', 'pagina-num', String(i + 1)));
         return el;
     }
 
@@ -328,8 +446,27 @@
             }
             h.setAttribute('aria-label', `${etiquetaCarta(c)} ${c.n}: ${variantes(c.id).length ? 'la tienes, toca para pegarla' : 'vacío'}`);
         }
-        h.addEventListener('click', () => abrirCapaCarta(c));
+        h.addEventListener('click', () => {
+            // Con una sola versión no hay nada que elegir: se pega ahí mismo. Con varias, se elige en la ventana
+            const vars = variantes(c.id);
+            if (!pegadaDe(c.id) && vars.length === 1) pegarAqui(c, vars[0].key, h);
+            else abrirCapaCarta(c);
+        });
         return h;
+    }
+
+    async function pegarAqui(c, key, hueco) {
+        if (hueco.classList.contains('pegando')) return;
+        hueco.classList.add('pegando');
+        const d = await pedirSeguro('/api/album/pegar', { cardId: c.id, key });
+        if (!d.success) {
+            hueco.classList.remove('pegando');
+            return aviso(d.message || 'No se pudo pegar.', 'error');
+        }
+        est.estado = d;
+        pintarDatos();
+        sonido.pegar();
+        refrescarHueco(c.id, true);
     }
 
     function normalizarPagina(p) {
@@ -401,6 +538,58 @@
         if (h) { h.classList.add('destacado'); h.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => h.classList.remove('destacado'), 3200); }
     }
 
+    // ---------- Navegación: siguiente para pegar e índice ----------
+    function destacarPegables() {
+        const huecos = [...document.querySelectorAll('#libro .hueco.pegable')];
+        huecos.forEach(h => { h.classList.add('destacado'); setTimeout(() => h.classList.remove('destacado'), 2600); });
+        if (huecos[0]) huecos[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    // La próxima hoja con espacios para pegar, después de la que se ve (al final vuelve a la primera)
+    function irAPorPegar() {
+        const paginas = porPegar().map(c => est.paginaDe.get(c.id));
+        if (!paginas.length) return aviso('No tienes figuritas nuevas para pegar. ¡Abre un sobre!');
+        if (est.vista !== 'album') mostrarVista('album');
+        const ultimaVisible = est.pagina + (doble() ? 1 : 0);
+        const destino = paginas.find(p => p > ultimaVisible);
+        irA(destino === undefined ? paginas[0] : destino);
+        setTimeout(destacarPegables, est.girando ? 850 : 0);
+    }
+
+    function abrirIndice() {
+        const lista = $('#indiceLista');
+        lista.replaceChildren();
+        const paso = doble() ? 2 : 1;
+        let grupo = null, grid = null;
+        for (let p = 0; p < est.paginas.length; p += paso) {
+            const hojas = est.paginas.slice(p, p + paso);
+            const cartas = hojas.flatMap(h => h.cartas || []);
+            const nombre = cartas.length ? (cartas[0].e ? 'Especiales' : 'Jugadores') : (grupo || 'Inicio');
+            if (nombre !== grupo) {
+                grupo = nombre;
+                grid = crear('div', 'indice-grid');
+                lista.append(crear('h4', null, nombre), grid);
+            }
+            const hechas = cartas.filter(c => pegadaDe(c.id)).length;
+            const pegables = cartas.filter(c => !pegadaDe(c.id) && variantes(c.id).length).length;
+            const b = crear('button', 'indice-item');
+            b.type = 'button';
+            b.classList.toggle('actual', p === est.pagina);
+            b.classList.toggle('completa', cartas.length > 0 && hechas === cartas.length);
+            b.appendChild(crear('span', 'indice-pag', paso === 2 ? `Págs. ${p + 1}-${p + 2}` : `Pág. ${p + 1}`));
+            b.appendChild(crear('b', null, cartas.length ? `${etiquetaCarta(cartas[0])} – ${etiquetaCarta(cartas[cartas.length - 1])}` : hojas[0].tipo === 'portada' ? 'Portada' : 'Contratapa'));
+            const pie = crear('span', 'indice-pie', cartas.length ? `${hechas}/${cartas.length}` : ' ');
+            if (pegables) pie.appendChild(crear('span', 'indice-pegar', `${pegables} para pegar`));
+            b.appendChild(pie);
+            b.addEventListener('click', () => { cerrarIndice(); irA(p); });
+            grid.appendChild(b);
+        }
+        $('#capaIndice').hidden = false;
+        const actual = $('.indice-item.actual', lista);
+        if (actual) actual.scrollIntoView({ block: 'center' });
+    }
+    const cerrarIndice = () => { $('#capaIndice').hidden = true; };
+
     function refrescarHueco(cardId, recien) {
         const viejo = document.querySelector(`#libro .hueco[data-id="${CSS.escape(cardId)}"]`);
         const c = est.porId.get(cardId);
@@ -413,9 +602,9 @@
     // ---------- Ver / pegar una figurita ----------
     function cerrarCapa() {
         const capa = $('#capaCarta');
+        // El vuelo de pegar deja la ventana transparente (fill: forwards): si no se cancela, la próxima se abre invisible
+        capa.getAnimations({ subtree: true }).forEach(a => a.cancel());
         capa.hidden = true;
-        capa.style.background = '';
-        $('.capa-caja', capa).style.opacity = '';
     }
 
     function abrirCapaCarta(c, opciones = {}) {
@@ -493,6 +682,7 @@
         const hueco = document.querySelector(`#libro .hueco[data-id="${CSS.escape(c.id)}"]`);
         if (hueco) hueco.scrollIntoView({ block: 'nearest' });
         await volar(grande, hueco);
+        sonido.pegar();
         cerrarCapa();
         refrescarHueco(c.id, true);
         aviso('✅ ¡Figurita pegada!', 'ok');
@@ -513,12 +703,14 @@
             $('.capa-caja', capa).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
             capa.animate([{ background: 'rgba(0,0,0,.82)' }, { background: 'rgba(0,0,0,0)' }], { duration: 700, fill: 'forwards' });
             const dx = b.left - a.left, dy = b.top - a.top, s = b.width / a.width;
+            const listo = () => { clon.remove(); resolve(); };
             const anim = clon.animate([
                 { transform: 'translate(0, 0) scale(1) rotate(0deg)' },
                 { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 70}px) scale(${((1 + s) / 2 + 0.06).toFixed(3)}) rotate(-7deg)`, offset: 0.5 },
                 { transform: `translate(${dx}px, ${dy}px) scale(${s.toFixed(3)}) rotate(0deg)` }
             ], { duration: 760, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
-            anim.onfinish = () => { clon.remove(); resolve(); };
+            anim.onfinish = listo;
+            setTimeout(listo, 1500); // por si la animación no avisa (pestaña en segundo plano)
         });
     }
 
@@ -709,6 +901,7 @@
         sobre.className = 'sobre listo';
         txt.textContent = 'Toca el sobre para abrirlo';
         await new Promise(res => sobre.addEventListener('click', res, { once: true }));
+        sonido.rasgar();
         sobre.className = 'sobre rasgando';
         txt.textContent = '';
         await esperar(sinMovimiento.matches ? 0 : 650);
@@ -753,8 +946,9 @@
         function girarReveal(r, a) {
             if (r.classList.contains('girada')) return;
             r.classList.add('girada');
+            sonido.voltear();
             const fuerza = { legendaria: 46, mitica: 32, epica: 22, super_rara: 12 }[a.rareza];
-            if (fuerza) setTimeout(() => chispas(r, fuerza), 380);
+            if (fuerza) setTimeout(() => { chispas(r, fuerza); sonido.brillo(a.rareza); }, 380);
             if (a.rareza === 'legendaria' || a.rareza === 'mitica') setTimeout(() => {
                 const fl = crear('div', 'destello');
                 document.body.appendChild(fl);
@@ -797,14 +991,22 @@
         $('#btnComprarSobres').addEventListener('click', e => comprarSobres(e.currentTarget));
         $('#btnAbrirSobre').addEventListener('click', abrirSobre);
 
+        $('#btnPorPegar').addEventListener('click', irAPorPegar);
+        $('#btnIndice').addEventListener('click', abrirIndice);
+        $('#btnSonido').addEventListener('click', () => { sonido.alternar(); pintarSonido(); });
+        document.addEventListener('pointerdown', () => sonido.despertar(), { passive: true });
+
         const capa = $('#capaCarta');
+        const indice = $('#capaIndice');
         capa.addEventListener('click', e => { if (e.target === capa || e.target.closest('[data-cerrar]')) cerrarCapa(); });
+        indice.addEventListener('click', e => { if (e.target === indice || e.target.closest('[data-cerrar]')) cerrarIndice(); });
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape') {
                 if (!$('#capaApertura').hidden) return cerrarApertura();
                 if (!capa.hidden) return cerrarCapa();
+                if (!indice.hidden) return cerrarIndice();
             }
-            if (est.vista !== 'album' || !capa.hidden || !$('#capaApertura').hidden || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+            if (est.vista !== 'album' || !capa.hidden || !indice.hidden || !$('#capaApertura').hidden || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
             if (e.key === 'ArrowRight') irA(est.pagina + (doble() ? 2 : 1));
             if (e.key === 'ArrowLeft') irA(est.pagina - (doble() ? 2 : 1));
         });
@@ -844,6 +1046,7 @@
             cargando.remove();
             $('#albMenu').hidden = false;
             conectar();
+            pintarSonido();
             pintarDatos();
             const inicial = location.hash.slice(1);
             mostrarVista(['album', 'figuritas', 'sobres'].includes(inicial) ? inicial : 'album');
