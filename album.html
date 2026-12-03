@@ -30,8 +30,7 @@
             /* Acento del álbum = el de ToroHax (celeste); el naranja queda solo en el botón de perfil.html */
             --alb: var(--accent);
             --alb-rgb: var(--accent-rgb);
-            --papel: #10292d;
-            --papel-2: #0c2124;
+            --papel: #151b1c;
             --carta-ar: 120.77 / 158.08;
         }
         main.alb-main { flex: 1 1 auto; width: 100%; align-items: stretch; padding: 90px 16px 60px; }
@@ -40,7 +39,8 @@
         .alb-cargando button { margin-top: 14px; }
 
         /* ---------- Menú izquierdo ---------- */
-        .alb-menu { position: sticky; top: 90px; background: rgba(12, 14, 15, 0.92); border: 1px solid #2a2a2a; border-radius: 16px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+        /* Los bloques usan .box de styles.css (como toromatch.html): panel plano, borde #333 y título celeste */
+        .alb-menu { position: sticky; top: 90px; padding: 20px; }
         .alb-marca { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
         .alb-marca img { width: 42px; height: 42px; }
         .alb-marca b { font-family: Oswald, sans-serif; font-size: 1.25rem; letter-spacing: 1px; line-height: 1.05; }
@@ -54,14 +54,14 @@
         .alb-nav button.activa i { color: var(--alb); }
         .alb-nav .burbuja { margin-left: auto; background: var(--alb); color: #111; border-radius: 20px; padding: 1px 8px; font-size: .75rem; font-weight: 800; }
         .alb-datos { margin-top: 18px; display: grid; gap: 10px; }
-        .alb-dato { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,.35); border: 1px solid #262626; border-radius: 10px; padding: 9px 12px; font-size: .9rem; color: var(--text-soft); }
+        .alb-dato { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.05); border-radius: 8px; padding: 9px 12px; font-size: .9rem; color: var(--text-soft); }
         .alb-dato b { color: #fff; font-family: Oswald, sans-serif; font-size: 1.05rem; letter-spacing: .5px; }
         .alb-dato .fa-coins { color: #f1c40f; }
         .alb-dato .fa-box-open { color: var(--alb); }
         .alb-sonido { width: 100%; font: inherit; font-size: .9rem; cursor: pointer; transition: .2s; }
         .alb-sonido:hover { border-color: var(--alb); }
         .alb-sonido i { color: var(--alb); width: 18px; }
-        .alb-progreso { background: rgba(0,0,0,.35); border: 1px solid #262626; border-radius: 10px; padding: 10px 12px; }
+        .alb-progreso { background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.05); border-radius: 8px; padding: 10px 12px; }
         .alb-progreso-txt { display: flex; justify-content: space-between; font-size: .85rem; color: var(--text-soft); margin-bottom: 7px; }
         .alb-progreso-txt b { color: #fff; font-family: Oswald, sans-serif; }
         .alb-barra { height: 8px; border-radius: 8px; background: #222; overflow: hidden; }
@@ -69,11 +69,9 @@
 
         .vista { min-width: 0; }
         .vista[hidden] { display: none; }
-        .titulo-vista { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-family: Oswald, sans-serif; letter-spacing: 1px; font-size: 1.35rem; }
-        .titulo-vista i { color: var(--alb); }
         .btn-alb { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--alb); background: rgba(var(--alb-rgb), .15);
             color: #fff; font-weight: 800; cursor: pointer; transition: .2s; font-size: .95rem; }
-        .btn-alb:hover:not(:disabled) { background: rgba(var(--alb-rgb), .3); box-shadow: 0 0 14px rgba(var(--alb-rgb), .35); }
+        .btn-alb:hover:not(:disabled) { background: rgba(var(--alb-rgb), .28); }
         .btn-alb:disabled { opacity: .45; cursor: not-allowed; }
         .btn-alb.lleno { background: var(--alb); color: #111; }
         .btn-alb.lleno:hover:not(:disabled) { background: var(--accent-light); }
@@ -110,34 +108,29 @@
         .libro-buscar input { width: 150px; padding: 8px 10px; border-radius: 8px; border: 1px solid #333; background: rgba(0,0,0,.5); color: #fff; font-size: .85rem; }
         .libro-buscar input:focus { outline: none; border-color: var(--alb); }
 
-        .libro-marco { position: relative; padding: 14px; border-radius: 18px; background: linear-gradient(145deg, #0d3c42, #052025 60%, #0a3237); border: 1px solid rgba(var(--accent-rgb), .18); box-shadow: 0 25px 60px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.04); }
+        .libro-marco { padding: 16px; }
         .libro { position: relative; display: grid; grid-template-columns: 1fr 1fr; perspective: 2400px; touch-action: pan-y; }
         .libro.sola { grid-template-columns: 1fr; }
-        .pagina { position: relative; min-width: 0; padding: 16px 16px 30px; background:
-                radial-gradient(circle at 20% 15%, rgba(255,255,255,.04), transparent 50%),
-                repeating-linear-gradient(0deg, rgba(255,255,255,.012) 0 2px, transparent 2px 4px),
-                linear-gradient(180deg, var(--papel), var(--papel-2));
-            display: flex; flex-direction: column; }
-        .pagina.izq { border-radius: 10px 2px 2px 10px; box-shadow: inset -26px 0 30px -18px rgba(0,0,0,.75); }
-        .pagina.der { border-radius: 2px 10px 10px 2px; box-shadow: inset 26px 0 30px -18px rgba(0,0,0,.75); }
-        .libro.sola .pagina { border-radius: 10px; box-shadow: inset 18px 0 24px -16px rgba(0,0,0,.7); }
+        .pagina { position: relative; min-width: 0; padding: 16px 16px 30px; background: var(--papel); display: flex; flex-direction: column; }
+        .pagina.izq { border-radius: 10px 0 0 10px; box-shadow: inset -10px 0 12px -10px rgba(0,0,0,.7); }
+        .pagina.der { border-radius: 0 10px 10px 0; box-shadow: inset 10px 0 12px -10px rgba(0,0,0,.7); }
+        .libro.sola .pagina { border-radius: 10px; box-shadow: none; }
         .pagina-titulo { display: flex; justify-content: space-between; align-items: baseline; margin: 0 2px 12px; font-family: Oswald, sans-serif; letter-spacing: 2px; font-size: .95rem; color: var(--accent); border-bottom: 1px dashed rgba(93,200,232,.25); padding-bottom: 6px; }
         .pagina-titulo small { color: #6f8f94; font-size: .72rem; letter-spacing: 1px; }
         .pagina-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
         .pagina-num { position: absolute; bottom: 8px; font: 600 .75rem Oswald, sans-serif; color: #5e7b80; letter-spacing: 1px; }
         .pagina.izq .pagina-num { left: 16px; } .pagina.der .pagina-num, .libro.sola .pagina-num { right: 16px; left: auto; }
-        .pagina-vacia { background: linear-gradient(180deg, var(--papel), var(--papel-2)); }
 
-        .hueco { position: relative; aspect-ratio: var(--carta-ar); width: 100%; padding: 0; border: 2px dashed rgba(255,255,255,.12); border-radius: 8px; background: rgba(0,0,0,.25);
-            box-shadow: inset 0 3px 10px rgba(0,0,0,.45); color: #cfd8da; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: .2s; font-family: Oswald, sans-serif; }
+        .hueco { position: relative; aspect-ratio: var(--carta-ar); width: 100%; padding: 0; border: 2px dashed rgba(255,255,255,.1); border-radius: 8px; background: rgba(0,0,0,.25);
+            color: #cfd8da; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: .2s; font-family: Oswald, sans-serif; }
         .hueco::before { content: ''; position: absolute; top: 24%; left: 50%; width: 46%; aspect-ratio: 1; transform: translate(-50%, -40%); border-radius: 50%; border: 2px dashed rgba(255,255,255,.08); }
         .hueco-num { font-size: 1.35rem; font-weight: 600; color: rgba(255,255,255,.45); margin-top: 38%; }
         .hueco-nom { font-size: .72rem; color: rgba(255,255,255,.35); padding: 0 6px; text-align: center; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .5px; }
         .hueco:hover { border-color: rgba(255,255,255,.3); }
-        .hueco.pegable { border-color: rgba(var(--alb-rgb), .8); animation: latido 1.8s ease-in-out infinite; }
+        .hueco.pegable { border: 2px solid var(--alb); background: rgba(var(--alb-rgb), .06); }
         .hueco-pegar { position: absolute; bottom: 7%; background: var(--alb); color: #111; font: 800 .62rem Montserrat, sans-serif; padding: 3px 8px; border-radius: 5px; letter-spacing: 1px; }
-        @keyframes latido { 0%,100% { box-shadow: inset 0 3px 10px rgba(0,0,0,.45), 0 0 0 rgba(var(--alb-rgb),0); } 50% { box-shadow: inset 0 3px 10px rgba(0,0,0,.45), 0 0 14px rgba(var(--alb-rgb),.55); } }
-        .hueco.pegando { animation: none; opacity: .6; cursor: wait; }
+        @keyframes latido { 0%,100% { box-shadow: 0 0 0 rgba(var(--alb-rgb),0); } 50% { box-shadow: 0 0 14px rgba(var(--alb-rgb),.55); } }
+        .hueco.pegando { opacity: .6; cursor: wait; }
         .hueco.lleno { border: none; background: none; box-shadow: none; }
         .hueco.lleno .carta { box-shadow: 0 4px 10px rgba(0,0,0,.5); }
         .hueco.lleno:hover .carta { transform: translateY(-3px) rotate(-1deg); transition: transform .2s; }
@@ -147,8 +140,7 @@
         @keyframes brillo { 0% { opacity: 1; background-position: 120% 0; } 100% { opacity: 0; background-position: -60% 0; } }
         .hueco.destacado { outline: 3px solid var(--alb); outline-offset: 3px; animation: latido 1s ease-in-out 3; }
 
-        .portada { align-items: center; justify-content: center; text-align: center; gap: 12px; background:
-                radial-gradient(circle at 50% 30%, rgba(var(--alb-rgb), .18), transparent 60%), linear-gradient(160deg, #0b3a40, #061b1e); }
+        .portada { align-items: center; justify-content: center; text-align: center; gap: 12px; }
         .portada img { width: 46%; max-width: 190px; filter: drop-shadow(0 8px 18px rgba(0,0,0,.6)); }
         .portada h2 { margin: 0; font-family: Oswald, sans-serif; font-size: 2rem; letter-spacing: 3px; }
         .portada h2 small { display: block; font-size: .85rem; letter-spacing: 6px; color: var(--alb); }
@@ -191,11 +183,9 @@
         .indice-pegar { background: var(--alb); color: #111; font-weight: 800; border-radius: 6px; padding: 1px 6px; font-size: .68rem; white-space: nowrap; }
 
         /* ---------- Figuritas ---------- */
-        .tienda { background: linear-gradient(135deg, rgba(var(--alb-rgb), .1), rgba(93,200,232,.06)); border: 1px solid rgba(var(--alb-rgb), .35); border-radius: 16px; padding: 18px; margin-bottom: 26px; }
-        .tienda-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-        .tienda-cab h3 { margin: 0; font-family: Oswald, sans-serif; letter-spacing: 1px; }
-        .tienda-cab h3 i { color: var(--alb); }
-        .tienda-cab p { margin: 2px 0 0; color: var(--text-soft); font-size: .82rem; }
+        .tienda { margin-bottom: 20px; }
+        .tienda-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+        .tienda-cab p { margin: 0; color: var(--text-soft); font-size: .88rem; }
         .reloj { font: 600 1.05rem Oswald, sans-serif; background: rgba(0,0,0,.45); border: 1px solid #333; padding: 6px 12px; border-radius: 9px; letter-spacing: 1px; }
         .reloj i { color: var(--alb); margin-right: 6px; }
         .ofertas { display: grid; grid-template-columns: repeat(3, minmax(0, 190px)); gap: 18px; justify-content: center; }
@@ -219,15 +209,14 @@
 
         /* ---------- Sobres ---------- */
         .sobres-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
-        .caja { background: rgba(12,14,15,.9); border: 1px solid #2a2a2a; border-radius: 16px; padding: 22px; }
-        .caja h3 { margin: 0 0 14px; font-family: Oswald, sans-serif; letter-spacing: 1px; }
         .comprar-sobres { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
         .stepper { display: flex; align-items: center; gap: 10px; margin: 6px 0 14px; }
         .stepper b { font: 600 2rem Oswald, sans-serif; min-width: 30px; text-align: center; }
         .precio-total { color: var(--text-soft); margin-bottom: 14px; }
         .precio-total b { color: #f1c40f; font-family: Oswald, sans-serif; font-size: 1.2rem; }
         .pendientes { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
-        .pendientes .num { font: 600 3.6rem Oswald, sans-serif; line-height: 1; color: var(--alb); text-shadow: 0 0 22px rgba(var(--alb-rgb), .4); }
+        .pendientes h3 { align-self: stretch; margin-bottom: 0; }
+        .pendientes .num { font: 600 3.6rem Oswald, sans-serif; line-height: 1; color: var(--alb); }
         .tabla-prob { width: 100%; min-width: 0 !important; border-collapse: collapse; margin-top: 6px; font-size: .88rem; text-align: left; }
         .tabla-prob td { padding: 7px 4px; border-bottom: 1px solid #222; cursor: default; }
         .tabla-prob tr:hover td { background: none; }
@@ -245,10 +234,10 @@
         @keyframes foil { from { background-position: 130% 0; } to { background-position: -130% 0; } }
 
         /* ---------- Capas (pegar, ver, abrir) ---------- */
-        .capa { position: fixed; inset: 0; z-index: 4000; background: rgba(0,0,0,.82); display: flex; align-items: center; justify-content: center; padding: 20px; animation: aparecer .25s ease-out; }
+        .capa { position: fixed; inset: 0; z-index: 4000; background: rgba(0,0,0,.85); display: flex; align-items: center; justify-content: center; padding: 20px; animation: aparecer .25s ease-out; }
         .capa[hidden] { display: none; }
         @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
-        .capa-caja { position: relative; display: flex; gap: 26px; align-items: center; max-width: 760px; width: 100%; background: rgba(14,16,17,.97); border: 1px solid #333; border-radius: 18px; padding: 26px; box-shadow: 0 30px 80px rgba(0,0,0,.7); }
+        .capa-caja { position: relative; display: flex; gap: 26px; align-items: center; max-width: 760px; width: 100%; background: var(--bg-deep); border: 2px solid var(--cyan); border-radius: 15px; padding: 28px; box-shadow: 0 10px 40px rgba(0,0,0,.8); }
         .capa-carta { width: 230px; flex: none; }
         .capa-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
         .capa-info h3 { margin: 0; font-family: Oswald, sans-serif; font-size: 1.5rem; letter-spacing: 1px; overflow-wrap: anywhere; }
@@ -256,7 +245,7 @@
         .capa-info p { margin: 0; color: var(--text-soft); font-size: .9rem; line-height: 1.45; }
         .variantes { display: flex; flex-wrap: wrap; gap: 8px; }
         .variantes button { padding: 7px 12px; border-radius: 9px; border: 1px solid #3a3a3a; background: rgba(0,0,0,.45); color: #ddd; font-weight: 700; font-size: .8rem; cursor: pointer; }
-        .variantes button.activa { border-color: var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 45%, transparent); color: #fff; }
+        .variantes button.activa { border-color: var(--c); color: #fff; }
         .capa-botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
         .capa-cerrar { position: absolute; top: 10px; right: 12px; background: none; border: none; color: #888; font-size: 1.3rem; cursor: pointer; }
         .capa-cerrar:hover { color: #fff; }
@@ -264,7 +253,7 @@
         @keyframes levantar { from { transform: translateY(0) rotate(0); } to { transform: translateY(-8px) rotate(-1.5deg); } }
         .volando { position: fixed; z-index: 4100; pointer-events: none; will-change: transform; }
 
-        .apertura { flex-direction: column; gap: 24px; overflow-y: auto; background: radial-gradient(circle at 50% 45%, rgba(6, 52, 58, .96), rgba(0,0,0,.97) 65%); }
+        .apertura { flex-direction: column; gap: 24px; overflow-y: auto; background: rgba(1, 24, 28, .97); }
         .apertura .sobre { width: 210px; cursor: pointer; transition: transform .3s; }
         .apertura .sobre.esperando { animation: flotar 1.6s ease-in-out infinite alternate; cursor: wait; }
         .apertura .sobre.listo { animation: temblar .5s ease-in-out infinite; }
@@ -311,7 +300,7 @@
         .aviso-alb.ok { border-left-color: var(--mint); }
 
         @media (prefers-reduced-motion: reduce) {
-            .hueco.pegable, .carta.r-legendaria, .sobre .foil, .apertura .sobre.esperando, .apertura .sobre.listo { animation: none; }
+            .carta.r-legendaria, .sobre .foil, .apertura .sobre.esperando, .apertura .sobre.listo { animation: none; }
         }
         @media (max-width: 1100px) { .alb { grid-template-columns: 210px minmax(0, 1fr); } .pagina-grid { gap: 8px; } }
         @media (max-width: 860px) {
@@ -337,7 +326,9 @@
             main.alb-main { padding-left: 10px; padding-right: 10px; }
             .alb-nav button span.txt { display: none; }
             .alb-nav button i { font-size: 1.05rem; }
-            .libro-marco { padding: 8px; }
+            .alb .box { padding: 16px; }
+            .alb .libro-marco { padding: 8px; }
+            .alb .alb-menu { padding: 12px; }
             .pagina { padding: 12px 10px 26px; }
             .pagina-grid { gap: 7px; }
             .hueco-num { font-size: 1.05rem; }
@@ -358,7 +349,7 @@
         <div class="alb" id="alb">
             <div class="alb-cargando" id="albCargando"><i class="fa-solid fa-hourglass-start"></i> Cargando tu álbum...</div>
 
-            <aside class="alb-menu" hidden id="albMenu">
+            <aside class="box alb-menu" hidden id="albMenu">
                 <div class="alb-marca">
                     <img src="logo_torohax.png" alt="">
                     <div><small>ÁLBUM OFICIAL</small><b>FIGURITAS TOROHAX</b></div>
@@ -380,6 +371,7 @@
             </aside>
 
             <section class="vista" id="vistaAlbum" hidden>
+                <div class="box libro-marco">
                 <div class="libro-barra">
                     <div class="libro-secciones" id="libroSecciones">
                         <button data-ir="portada">Portada</button>
@@ -397,22 +389,22 @@
                         <button class="btn-ico" id="pagSiguiente" title="Página siguiente"><i class="fa-solid fa-chevron-right"></i></button>
                     </div>
                 </div>
-                <div class="libro-marco"><div class="libro" id="libro"></div></div>
+                <div class="libro" id="libro"></div>
                 <p class="libro-ayuda">Toca un espacio con <b style="color:var(--alb)">PEGAR</b> para pegar tu figurita. <b>Para pegar</b> te lleva a la siguiente, el número de página abre el índice y las flechas del teclado o deslizar pasan las hojas.</p>
+                </div>
             </section>
 
             <section class="vista" id="vistaFiguritas" hidden>
-                <div class="tienda">
+                <div class="box tienda">
+                    <h3><i class="fa-solid fa-store"></i> Tienda del día</h3>
                     <div class="tienda-cab">
-                        <div>
-                            <h3><i class="fa-solid fa-store"></i> Tienda del día</h3>
-                            <p>Las mismas 3 figuritas para todos. Puedes comprar 1 por día.</p>
-                        </div>
+                        <p>Las mismas 3 figuritas para todos. Puedes comprar 1 por día.</p>
                         <div class="reloj"><i class="fa-regular fa-clock"></i><span id="tiendaReloj">--:--:--</span></div>
                     </div>
                     <div class="ofertas" id="ofertas"></div>
                 </div>
-                <h2 class="titulo-vista"><i class="fa-solid fa-layer-group"></i> Mis figuritas</h2>
+                <div class="box">
+                <h3><i class="fa-solid fa-layer-group"></i> Mis figuritas</h3>
                 <div class="chips" id="chips">
                     <button data-filtro="pegar" class="activa">Para pegar<b>0</b></button>
                     <button data-filtro="repetidas">Repetidas<b>0</b></button>
@@ -421,12 +413,13 @@
                 </div>
                 <div class="grid-figus" id="gridFigus"></div>
                 <div class="mas" id="masFigus" hidden><button class="btn-alb gris">Mostrar más</button></div>
+                </div>
             </section>
 
             <section class="vista" id="vistaSobres" hidden>
                 <div class="sobres-wrap">
-                    <div class="caja">
-                        <h3>Comprar sobres</h3>
+                    <div class="box">
+                        <h3><i class="fa-solid fa-cart-shopping"></i> Comprar sobres</h3>
                         <div class="comprar-sobres">
                             <div class="sobre"><div class="foil"></div><img src="logo_torohax.png" alt=""><b>SOBRE</b><small id="sobreTexto">4 FIGURITAS</small></div>
                             <div>
@@ -441,8 +434,8 @@
                         </div>
                         <table class="tabla-prob" id="tablaProb"></table>
                     </div>
-                    <div class="caja pendientes">
-                        <h3>Sobres sin abrir</h3>
+                    <div class="box pendientes">
+                        <h3><i class="fa-solid fa-box-open"></i> Sobres sin abrir</h3>
                         <div class="num" id="numPendientes">0</div>
                         <button class="btn-alb lleno" id="btnAbrirSobre"><i class="fa-solid fa-wand-magic-sparkles"></i> Abrir sobre</button>
                         <p style="color:var(--text-soft);font-size:.85rem;margin:0">Sin figuritas repetidas dentro del mismo sobre. Cambia o vende las repetidas en Discord con <b>/album</b>.</p>
@@ -485,6 +478,6 @@
     <script src="sidebar.js"></script>
     <script src="diseñador_bola.js"></script>
     <script src="album.js"></script>
-    <script src="aurora.js"></script>
+    <script src="scanner.js"></script>
 </body>
 </html>
