@@ -208,6 +208,27 @@
         .mas { display: flex; justify-content: center; margin-top: 20px; }
 
         /* ---------- Sobres ---------- */
+        .regalos { margin-bottom: 20px; }
+        .regalos-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+        .regalos-lista { display: grid; gap: 10px; }
+        .regalo { display: flex; align-items: center; gap: 12px; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.05); border-radius: 8px; padding: 12px 14px; }
+        .regalo > i { font-size: 1.35rem; width: 26px; text-align: center; color: var(--text-muted); }
+        .regalo.listo { border-color: var(--alb); }
+        .regalo.listo > i { color: var(--alb); }
+        .regalo-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+        .regalo-txt span { color: var(--text-soft); font-size: .85rem; }
+        .regalo-reloj { color: #fff; font-family: Oswald, sans-serif; letter-spacing: 1px; }
+        .regalo .btn-alb { padding: 8px 14px; font-size: .85rem; }
+        .canje { display: flex; flex-direction: column; gap: 8px; }
+        .canje label { font-weight: 700; }
+        .canje p { margin: 0; color: var(--text-soft); font-size: .85rem; }
+        .canje-fila { display: flex; gap: 8px; }
+        .canje-fila input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 8px; border: 1px solid #444; background: #1a1a1a; color: #fff; font-size: .95rem; letter-spacing: 1px; text-transform: uppercase; }
+        .canje-fila input:focus { outline: none; border-color: var(--alb); }
+        .canje-fila input::placeholder { text-transform: none; letter-spacing: 0; }
+        .ico-regalo { margin-left: auto; color: var(--mint); }
+        .ico-regalo[hidden] { display: none; }
+        .ico-regalo:not([hidden]) + .burbuja { margin-left: 6px; }
         .sobres-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
         .comprar-sobres { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
         .stepper { display: flex; align-items: center; gap: 10px; margin: 6px 0 14px; }
@@ -314,7 +335,7 @@
             .alb-datos { grid-template-columns: 1fr 1fr; margin-top: 10px; gap: 8px; }
             .alb-progreso, .alb-sonido { grid-column: 1 / -1; }
             .libro-pag { margin-left: 0; }
-            .sobres-wrap { grid-template-columns: minmax(0, 1fr); }
+            .sobres-wrap, .regalos-grid { grid-template-columns: minmax(0, 1fr); }
             .capa-caja { flex-direction: column; text-align: center; padding: 22px 16px; max-height: calc(100vh - 40px); overflow-y: auto; }
             .capa-carta { width: 190px; }
             .variantes, .capa-botones { justify-content: center; }
@@ -357,7 +378,7 @@
                 <nav class="alb-nav">
                     <button data-vista="album" class="activa"><i class="fa-solid fa-book-open"></i><span class="txt">Álbum</span></button>
                     <button data-vista="figuritas"><i class="fa-solid fa-layer-group"></i><span class="txt">Figuritas</span></button>
-                    <button data-vista="sobres"><i class="fa-solid fa-box-open"></i><span class="txt">Sobres</span><span class="burbuja" id="burbujaSobres" hidden>0</span></button>
+                    <button data-vista="sobres"><i class="fa-solid fa-box-open"></i><span class="txt">Sobres</span><i class="fa-solid fa-gift ico-regalo" id="icoRegalo" hidden title="Tienes un sobre gratis"></i><span class="burbuja" id="burbujaSobres" hidden>0</span></button>
                 </nav>
                 <div class="alb-datos">
                     <div class="alb-dato"><span><i class="fa-solid fa-coins"></i> ToroCoins</span><b id="datoTc">0</b></div>
@@ -417,6 +438,20 @@
             </section>
 
             <section class="vista" id="vistaSobres" hidden>
+                <div class="box regalos" id="cajaRegalos" hidden>
+                    <h3><i class="fa-solid fa-gift"></i> Sobres gratis</h3>
+                    <div class="regalos-grid">
+                        <div class="regalos-lista" id="listaRegalos"></div>
+                        <form class="canje" id="formCanje" autocomplete="off">
+                            <label for="txtCodigo"><i class="fa-solid fa-ticket"></i> Canjear código</label>
+                            <p>Escribe un código para recibir sobres gratis. Cada código se canjea una vez por cuenta.</p>
+                            <div class="canje-fila">
+                                <input type="text" id="txtCodigo" maxlength="40" placeholder="Tu código" autocomplete="off" spellcheck="false">
+                                <button class="btn-alb lleno" type="submit">Canjear</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
                 <div class="sobres-wrap">
                     <div class="box">
                         <h3><i class="fa-solid fa-cart-shopping"></i> Comprar sobres</h3>

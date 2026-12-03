@@ -221,6 +221,8 @@
     const disponibles = f => f.cantidad - (pegadaDe(f.cardId) === f.key ? 1 : 0);
     const esExclusiva = f => { const c = est.porId.get(f.cardId); return !c || c.r !== f.rareza; };
     const repetidas = f => (pegadaDe(f.cardId) ? disponibles(f) : f.cantidad - 1);
+    // Sobre de bienvenida o del domingo por reclamar (regalos no viene con un backend anterior)
+    const hayRegalo = () => { const g = est.estado.regalos; return !!g && (g.inicial || g.domingo); };
     // Espacios vacíos del álbum que ya puedes llenar (en el orden del álbum)
     const porPegar = () => est.cat.cartas.filter(c => !pegadaDe(c.id) && variantes(c.id).length);
     const ordenFigu = (a, b) => (est.orden.has(a.cardId) ? est.orden.get(a.cardId) : 1e9) - (est.orden.has(b.cardId) ? est.orden.get(b.cardId) : 1e9)
@@ -343,6 +345,7 @@
         const hechas = est.cat.cartas.filter(c => pegadaDe(c.id)).length;
         $('#datoProgreso').textContent = `${fmt(hechas)} / ${fmt(total)}`;
         $('#barraProgreso').style.width = `${total ? (100 * hechas / total).toFixed(2) : 0}%`;
+        $('#icoRegalo').hidden = !hayRegalo();
         const n = porPegar().length;
         $('#numPorPegar').textContent = fmt(n);
         $('#btnPorPegar').disabled = !n;
@@ -813,13 +816,88 @@
         const anterior = est.tienda.rotacionId;
         setTimeout(async () => {
             const [t, e] = await Promise.all([fetch(`${API}/api/album/tienda`).then(r => r.json()).catch(() => null), pedirSeguro(rutaEstado())]);
-            if (t && t.success && t.rotacionId !== anterior) { ponerTienda(t); if (e.success) est.estado = e; if (est.vista === 'figuritas') pintarTienda(); }
+            if (t && t.success && t.rotacionId !== anterior) { ponerTienda(t); if (e.success) est.estado = e; refrescarVista(); }
             setTimeout(() => { recargandoTienda = false; }, t && t.rotacionId !== anterior ? 0 : 30000);
         }, 1500);
     }
 
     // ---------- Sobres ----------
+    // ---------- Sobres gratis: bienvenida, domingo y códigos ----------
+    function pintarRegalos() {
+        const g = est.estado.regalos;
+        $('#cajaRegalos').hidden = !g;
+        if (!g) return;
+        const lista = $('#listaRegalos');
+        lista.replaceChildren();
+        const fila = (icono, titulo, texto, tipo) => {
+            const f = crear('div', `regalo${tipo ? ' listo' : ''}`);
+            const txt = crear('div', 'regalo-txt');
+            const linea = crear('span', null, texto);
+            txt.append(crear('b', null, titulo), linea);
+            f.append(crear('i', `fa-solid ${icono}`), txt);
+            if (tipo) {
+                const b = crear('button', 'btn-alb lleno', 'Reclamar');
+                b.type = 'button';
+                b.addEventListener('click', () => reclamarRegalo(tipo, b));
+                f.appendChild(b);
+            }
+            lista.appendChild(f);
+            return linea;
+        };
+        if (g.inicial) fila('fa-gift', 'Sobre de bienvenida', 'Tu primer sobre es gratis.', 'inicial');
+        if (g.domingo) fila('fa-calendar-day', 'Sobre del domingo', 'Desaparece en ', 'domingo').appendChild(crear('b', 'regalo-reloj', '--:--:--'));
+        else fila('fa-calendar-day', 'Sobre del domingo', g.esDomingo ? 'Ya reclamaste el de hoy. Vuelve el próximo domingo.' : 'Cada domingo hay uno gratis. Reclámalo ese mismo día o se pierde.');
+        tictacRegalo();
+    }
+
+    // Cuenta regresiva del sobre del domingo; al terminar el día se pierde y se vuelve a pedir el estado
+    let recargandoRegalos = false;
+    function tictacRegalo() {
+        const g = est.estado && est.estado.regalos;
+        if (!g || !g.domingo) return;
+        const resta = new Date(g.expira).getTime() - (Date.now() + est.desfase);
+        const reloj = $('#listaRegalos .regalo-reloj');
+        if (reloj) reloj.textContent = hhmmss(resta);
+        if (resta > 0 || recargandoRegalos) return;
+        recargandoRegalos = true;
+        setTimeout(async () => {
+            const e = await pedirSeguro(rutaEstado());
+            if (e.success) { est.estado = e; refrescarVista(); }
+            recargandoRegalos = false;
+        }, 1500);
+    }
+
+    async function reclamarRegalo(tipo, boton) {
+        boton.disabled = true;
+        const d = await pedirSeguro('/api/album/regalos/reclamar', { tipo });
+        if (!d.success) { boton.disabled = false; return aviso(d.message || 'No se pudo reclamar el sobre.', 'error'); }
+        est.estado = d;
+        pintarDatos();
+        pintarSobres();
+        sonido.brillo('epica');
+        aviso('🎁 ¡Sobre gratis! Ya lo puedes abrir.', 'ok');
+    }
+
+    // El código no se guarda en ninguna parte: se manda y el backend lo revisa
+    async function canjearCodigo(e) {
+        e.preventDefault();
+        const input = $('#txtCodigo'), boton = $('#formCanje button');
+        const codigo = input.value.trim();
+        if (!codigo) return aviso('Escribe un código.', 'error');
+        boton.disabled = true;
+        const d = await pedirSeguro('/api/album/canjear', { codigo });
+        boton.disabled = false;
+        if (!d.success) return aviso(d.message || 'No se pudo canjear el código.', 'error');
+        input.value = '';
+        est.estado = d;
+        pintarDatos();
+        pintarSobres();
+        sonido.brillo('mitica');
+        aviso(`🎁 ¡Código canjeado! Recibiste ${fmt(d.recibidos)} sobres.`, 'ok');
+    }
+
     function pintarSobres() {
+        pintarRegalos();
         const cat = est.cat;
         $('#sobreTexto').textContent = `${cat.porSobre} FIGURITAS`;
         $('#cantSobres').textContent = est.cant;
@@ -990,6 +1068,7 @@
         $('#masSobres').addEventListener('click', () => { est.cant = Math.min(est.cat.maxSobres, est.cant + 1); pintarSobres(); });
         $('#btnComprarSobres').addEventListener('click', e => comprarSobres(e.currentTarget));
         $('#btnAbrirSobre').addEventListener('click', abrirSobre);
+        $('#formCanje').addEventListener('submit', canjearCodigo);
 
         $('#btnPorPegar').addEventListener('click', irAPorPegar);
         $('#btnIndice').addEventListener('click', abrirIndice);
@@ -1022,7 +1101,7 @@
             if (Math.abs(dx) > 60) irA(est.pagina + (dx < 0 ? 1 : -1) * (doble() ? 2 : 1));
         });
         anchoDoble.addEventListener('change', () => { if (est.vista === 'album') pintarLibro(); });
-        setInterval(tictac, 1000);
+        setInterval(() => { tictac(); tictacRegalo(); }, 1000);
     }
 
     async function iniciar() {
@@ -1050,6 +1129,7 @@
             pintarDatos();
             const inicial = location.hash.slice(1);
             mostrarVista(['album', 'figuritas', 'sobres'].includes(inicial) ? inicial : 'album');
+            if (hayRegalo()) aviso('🎁 Tienes un sobre gratis para reclamar en Sobres.', 'ok');
         } catch (e) {
             if (e.message === 'sesión') return;
             console.error(e);
