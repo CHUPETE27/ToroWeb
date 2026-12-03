@@ -177,6 +177,9 @@
         .btn-guardar { color: #2df2c1; border: 1px solid #2df2c1; }
         
         .btn-carta:hover { background: rgba(93, 200, 232, 0.2); box-shadow: 0 0 10px rgba(93, 200, 232, 0.3); }
+        .acciones-col { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+        .btn-album { color: #ff8c1a; border: 1px solid #ff8c1a; }
+        .btn-album:hover { background: rgba(255, 140, 26, 0.2); box-shadow: 0 0 10px rgba(255, 140, 26, 0.3); }
         .btn-guardar:hover { background: rgba(45, 242, 193, 0.2); box-shadow: 0 0 10px rgba(45, 242, 193, 0.3); }
 
         .rank-info-list { list-style: none; padding: 0; margin: 20px 0; text-align: left; background: rgba(0,0,0,0.3); border-radius: 10px; padding: 15px; border: 1px solid #333;}
@@ -239,9 +242,14 @@
 
         <div class="profile-container" id="profileContainer">
             <div class="profile-actions" id="actionButtonsRow">
-                <button onclick="window.location.href='carta.html'" id="btnGoCarta" class="btn-action btn-carta">
-                    <i class="fa-solid fa-id-card"></i> Carta
-                </button>
+                <div class="acciones-col">
+                    <button onclick="window.location.href='carta.html'" id="btnGoCarta" class="btn-action btn-carta">
+                        <i class="fa-solid fa-id-card"></i> Carta
+                    </button>
+                    <button onclick="window.location.href='album.html'" id="btnGoAlbum" class="btn-action btn-album">
+                        <i class="fa-solid fa-book-open"></i> Álbum
+                    </button>
+                </div>
                 <button onclick="descargarStats()" id="btnDownloadImg" class="btn-action btn-guardar">
                     <i class="fa-solid fa-camera"></i> Guardar
                 </button>

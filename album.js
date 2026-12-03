@@ -1,0 +1,861 @@
+// Álbum de figuritas (album.html). Las reglas, el azar y los precios viven en bot.js (bloque ÁLBUM): aquí solo se muestra.
+(() => {
+    'use strict';
+    const API = 'https://torobot-izu5.onrender.com';
+    const ID = localStorage.getItem('toroHaxLoggedId');
+    const TOKEN = localStorage.getItem('toroHaxToken');
+    const NS = 'http://www.w3.org/2000/svg';
+    const POR_PAGINA = 9;
+    const FALLBACK = 'album/especiales/logo-torohax.webp';
+    // Círculo de la carta (circle40 de la plantilla, en coordenadas del viewBox): deja ver un anillo del color de la rareza
+    const CENTRO = { cx: 60.384, cy: 71.247, r: 29.8 };
+    const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const anchoDoble = window.matchMedia('(min-width: 861px)');
+
+    const $ = (sel, el = document) => el.querySelector(sel);
+    const crear = (tag, clase, texto) => {
+        const e = document.createElement(tag);
+        if (clase) e.className = clase;
+        if (texto != null) e.textContent = texto;
+        return e;
+    };
+    const fmt = n => Number(n || 0).toLocaleString('es-CL');
+    const esperar = ms => new Promise(r => setTimeout(r, ms));
+    const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+    const est = {
+        cat: null, rarezas: {}, rango: {}, porId: new Map(), orden: new Map(), especiales: [], jugadores: [],
+        estado: null, tienda: null, desfase: 0, vista: 'album', pagina: 0, paginas: [], paginaDe: new Map(),
+        inicioJugadores: 1, filtro: 'pegar', mostrar: 48, cant: 1, girando: false, abriendo: false, tpl: null
+    };
+
+    // ---------- Servidor ----------
+    async function pedir(ruta, cuerpo) {
+        const opciones = cuerpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ numericId: Number(ID), token: TOKEN }, cuerpo)) } : undefined;
+        const r = await fetch(API + ruta, opciones);
+        const d = await r.json().catch(() => ({ success: false, message: 'El servidor no respondió bien. Inténtalo de nuevo.' }));
+        if (d.code === 'session') {
+            localStorage.clear();
+            window.location.href = 'login.html';
+            throw new Error('sesión');
+        }
+        return d;
+    }
+    const pedirSeguro = (ruta, cuerpo) => pedir(ruta, cuerpo).catch(e => ({ success: false, message: e.message === 'sesión' ? '' : 'Sin conexión con el servidor. Inténtalo de nuevo.' }));
+    const rutaEstado = () => `/api/album/estado?numericId=${encodeURIComponent(ID)}&token=${encodeURIComponent(TOKEN)}`;
+
+    // El catálogo puede ser grande: se guarda y solo se vuelve a bajar si cambió la versión
+    async function cargarCatalogo() {
+        let cache = null;
+        try { cache = JSON.parse(localStorage.getItem('toroHaxAlbumCat') || 'null'); } catch (e) { cache = null; }
+        try {
+            const d = await fetch(`${API}/api/album/catalogo${cache && cache.version ? `?v=${encodeURIComponent(cache.version)}` : ''}`).then(r => r.json());
+            if (d.sinCambios && cache) return cache;
+            if (!d.success) throw new Error(d.message || 'El álbum no está disponible ahora.');
+            try { localStorage.setItem('toroHaxAlbumCat', JSON.stringify(d)); } catch (e) { /* sin espacio: se baja de nuevo la próxima vez */ }
+            return d;
+        } catch (e) {
+            if (cache && cache.cartas) return cache;
+            throw e;
+        }
+    }
+
+    function ponerTienda(t) {
+        est.tienda = t && t.success ? t : null;
+        if (est.tienda) est.desfase = t.ahora - Date.now();
+    }
+
+    // ---------- Plantillas de las cartas ----------
+    // Sus <defs> y el marco (la capa de Inkscape) van una sola vez a #albDefs. El marco se parte en dos en rect40 (el degradado
+    // que oscurece la parte baja del disco): cada carta es <use fondo> + centro + <use frente> + textos, así el avatar queda
+    // bajo el degradado, el texto fijo TOROHAX y la textura, como en el diseño.
+    async function cargarPlantillas() {
+        const [base, leg] = await Promise.all(['album/carta-base.svg', 'album/carta-legendaria.svg'].map(u =>
+            fetch(u).then(r => { if (!r.ok) throw new Error(`No se pudo cargar ${u}`); return r.text(); })));
+        const sprite = $('#albDefs');
+        const defs = document.createElementNS(NS, 'defs');
+        sprite.appendChild(defs);
+        const preparar = (texto, prefijo) => {
+            const raiz = new DOMParser().parseFromString(texto, 'image/svg+xml').documentElement;
+            raiz.querySelectorAll('defs').forEach(d => { [...d.childNodes].forEach(n => defs.appendChild(document.importNode(n, true))); d.remove(); });
+            const marco = raiz.querySelector(`#${prefijo}-layer1`);
+            const corte = marco && marco.querySelector(`#${prefijo}-rect40`);
+            if (!corte || !raiz.querySelector('[data-c=centro]')) throw new Error('La plantilla de la carta cambió (falta rect40 o el centro).');
+            const partes = { fondo: [], frente: [] };
+            let parte = 'fondo';
+            [...marco.children].forEach(n => { if (n === corte) parte = 'frente'; partes[parte].push(n); });
+            for (const nombre of ['fondo', 'frente']) {
+                const g = document.createElementNS(NS, 'g');
+                g.id = `${prefijo}-${nombre}`;
+                g.setAttribute('transform', marco.getAttribute('transform'));
+                partes[nombre].forEach(n => g.appendChild(document.importNode(n, true)));
+                defs.appendChild(g);
+            }
+            marco.remove();
+            const tpl = document.importNode(raiz, true);
+            tpl.removeAttribute('id');
+            const usar = nombre => {
+                const u = document.createElementNS(NS, 'use');
+                u.setAttribute('href', `#${prefijo}-${nombre}`);
+                u.setAttribute('data-c', 'marco');
+                return u;
+            };
+            const centroTpl = tpl.querySelector('[data-c=centro]');
+            tpl.insertBefore(usar('fondo'), tpl.firstChild);
+            centroTpl.after(usar('frente'));
+            return tpl;
+        };
+        est.tpl = { b: preparar(base, 'b'), l: preparar(leg, 'l') };
+        for (const r of est.cat.rarezas) {
+            if (!r.tono) continue;
+            const f = document.createElementNS(NS, 'filter');
+            f.id = `alb-tono-${r.id}`;
+            f.setAttribute('color-interpolation-filters', 'sRGB');
+            const m = document.createElementNS(NS, 'feColorMatrix');
+            m.setAttribute('type', 'hueRotate');
+            m.setAttribute('values', String(r.tono));
+            f.appendChild(m);
+            defs.appendChild(f);
+        }
+        const clip = document.createElementNS(NS, 'clipPath');
+        clip.id = 'alb-centro';
+        const circ = document.createElementNS(NS, 'circle');
+        circ.setAttribute('cx', CENTRO.cx); circ.setAttribute('cy', CENTRO.cy); circ.setAttribute('r', CENTRO.r);
+        clip.appendChild(circ);
+        defs.appendChild(clip);
+    }
+
+    // ---------- Cartas ----------
+    const nombreRz = id => (est.rarezas[id] && est.rarezas[id].nombre) || id;
+    const colorRz = id => (est.rarezas[id] && est.rarezas[id].color) || '#888';
+    const etiquetaCarta = c => (c.e ? c.id : `#${c.id}`);
+
+    // Una figurita que ya no está en el catálogo (jugador sin Discord o especial retirada): se muestra con lo que guardó
+    const cartaFantasma = f => ({ id: f.cardId, e: /^E/.test(f.cardId) ? 1 : 0, n: /^E/.test(f.cardId) ? 'ESPECIAL' : `#${f.cardId}`, s: f.rolOrigen || '', r: f.rareza, fantasma: true });
+    const cartaDe = f => est.porId.get(f.cardId) || cartaFantasma(f);
+
+    function partir(t) {
+        const medio = t.length / 2;
+        let mejor = -1;
+        for (let i = 0; i < t.length; i++) if (t[i] === ' ' && (mejor < 0 || Math.abs(i - medio) < Math.abs(mejor - medio))) mejor = i;
+        return mejor < 0 ? [t, ''] : [t.slice(0, mejor), t.slice(mejor + 1)];
+    }
+    // NOMBRE_1 y NOMBRE_2: nick y rol (un nick largo con espacios ocupa las dos líneas); especiales: título y subtítulo
+    function lineasCarta(c, rolOrigen) {
+        if (c.e) return [c.n || '', c.s || ''];
+        const nick = c.n || `#${c.id}`;
+        if ([...nick].length > 14 && nick.includes(' ')) return partir(nick);
+        return [nick, rolOrigen || c.s || ''];
+    }
+    function ponerTexto(t, texto, base) {
+        t.textContent = texto;
+        const n = [...texto].length;
+        t.setAttribute('font-size', n > 12 ? Math.max(8, base * 12 / n).toFixed(1) : String(base));
+    }
+    function imagenCentro(c) {
+        if (c.e && /^[a-z0-9-]+\.webp$/.test(c.img || '')) return { src: `album/especiales/${c.img}`, contener: c.enc === 'c' };
+        if (/^\d{5,25}\/(a_)?[0-9a-f]{32}$/.test(c.a || '')) return { src: `https://cdn.discordapp.com/avatars/${c.a}.webp?size=128`, contener: false };
+        return { src: FALLBACK, contener: true };
+    }
+
+    function crearCarta(c, rz, rolOrigen) {
+        const svg = (rz === 'legendaria' ? est.tpl.l : est.tpl.b).cloneNode(true);
+        svg.setAttribute('class', 'carta-svg');
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', `${etiquetaCarta(c)} ${c.n || ''} · ${nombreRz(rz)}`);
+        const tono = est.rarezas[rz] && est.rarezas[rz].tono;
+        if (rz !== 'legendaria' && tono) svg.querySelectorAll('[data-c=marco]').forEach(u => u.setAttribute('filter', `url(#alb-tono-${rz})`));
+        const numero = c.id;
+        const tamNum = numero.length <= 2 ? 18 : numero.length === 3 ? 16 : numero.length === 4 ? 13.5 : 11;
+        svg.querySelectorAll('[data-c=numero]').forEach(t => { t.textContent = numero; t.setAttribute('font-size', tamNum); });
+        const [l1, l2] = lineasCarta(c, rolOrigen);
+        ponerTexto($('[data-c=nombre1]', svg), l1, 17);
+        ponerTexto($('[data-c=nombre2]', svg), l2, 17);
+
+        const g = $('[data-c=centro]', svg);
+        const fondo = document.createElementNS(NS, 'circle');
+        fondo.setAttribute('cx', CENTRO.cx); fondo.setAttribute('cy', CENTRO.cy); fondo.setAttribute('r', CENTRO.r);
+        fondo.setAttribute('fill', '#101417');
+        const { src, contener } = imagenCentro(c);
+        const img = document.createElementNS(NS, 'image');
+        const lado = contener ? CENTRO.r * 1.5 : CENTRO.r * 2;
+        img.setAttribute('x', (CENTRO.cx - lado / 2).toFixed(2));
+        img.setAttribute('y', (CENTRO.cy - lado / 2).toFixed(2));
+        img.setAttribute('width', lado.toFixed(2));
+        img.setAttribute('height', lado.toFixed(2));
+        img.setAttribute('preserveAspectRatio', contener ? 'xMidYMid meet' : 'xMidYMid slice');
+        img.setAttribute('clip-path', 'url(#alb-centro)');
+        img.addEventListener('error', () => { if (img.getAttribute('href') !== FALLBACK) img.setAttribute('href', FALLBACK); });
+        img.setAttribute('href', src);
+        g.append(fondo, img);
+        return svg;
+    }
+
+    // Carta con sus sellos (EXCLUSIVA, cantidad). Exclusiva: su rareza ya no es la del catálogo o salió del álbum
+    function envolverCarta(c, rz, o = {}) {
+        const div = crear('div', `carta r-${rz}`);
+        const exclusiva = !!c.fantasma || c.r !== rz;
+        div.appendChild(crearCarta(c, rz, exclusiva ? o.rolOrigen : null));
+        if (exclusiva) div.appendChild(crear('span', 'sello', 'EXCLUSIVA'));
+        if (o.cantidad > 1) div.appendChild(crear('span', 'cant', `×${o.cantidad}`));
+        if (o.noTiene) div.classList.add('no-tiene');
+        return div;
+    }
+
+    // ---------- Inventario (lo mismo que revisa bot.js) ----------
+    const figuritas = () => est.estado.figuritas;
+    const pegadaDe = cardId => est.estado.pegadas[cardId];
+    const variantes = cardId => figuritas().filter(f => f.cardId === cardId);
+    const disponibles = f => f.cantidad - (pegadaDe(f.cardId) === f.key ? 1 : 0);
+    const esExclusiva = f => { const c = est.porId.get(f.cardId); return !c || c.r !== f.rareza; };
+    const repetidas = f => (pegadaDe(f.cardId) ? disponibles(f) : f.cantidad - 1);
+    const ordenFigu = (a, b) => (est.orden.has(a.cardId) ? est.orden.get(a.cardId) : 1e9) - (est.orden.has(b.cardId) ? est.orden.get(b.cardId) : 1e9)
+        || a.cardId.localeCompare(b.cardId) || (est.rango[a.rareza] - est.rango[b.rareza]);
+
+    // ---------- Avisos ----------
+    let avisoTimer = null;
+    function aviso(msg, tipo) {
+        if (!msg) return;
+        const el = $('#avisoAlb');
+        el.textContent = msg;
+        el.className = `aviso-alb ver ${tipo || ''}`;
+        clearTimeout(avisoTimer);
+        avisoTimer = setTimeout(() => { el.className = 'aviso-alb'; }, 3800);
+    }
+
+    // ---------- Menú ----------
+    function pintarDatos() {
+        const e = est.estado;
+        $('#datoTc').textContent = fmt(e.torocoins);
+        $('#datoSobres').textContent = fmt(e.sobresSinAbrir);
+        const b = $('#burbujaSobres');
+        b.hidden = !e.sobresSinAbrir;
+        b.textContent = e.sobresSinAbrir;
+        const total = est.cat.cartas.length;
+        const hechas = est.cat.cartas.filter(c => pegadaDe(c.id)).length;
+        $('#datoProgreso').textContent = `${fmt(hechas)} / ${fmt(total)}`;
+        $('#barraProgreso').style.width = `${total ? (100 * hechas / total).toFixed(2) : 0}%`;
+    }
+
+    function mostrarVista(v) {
+        est.vista = v;
+        document.querySelectorAll('.alb-nav button').forEach(b => b.classList.toggle('activa', b.dataset.vista === v));
+        $('#vistaAlbum').hidden = v !== 'album';
+        $('#vistaFiguritas').hidden = v !== 'figuritas';
+        $('#vistaSobres').hidden = v !== 'sobres';
+        if (v === 'album') pintarLibro();
+        if (v === 'figuritas') pintarFiguritas();
+        if (v === 'sobres') pintarSobres();
+        if (location.hash !== `#${v}`) history.replaceState(null, '', `#${v}`);
+    }
+
+    function refrescarVista() {
+        pintarDatos();
+        mostrarVista(est.vista);
+    }
+
+    // ---------- Libro ----------
+    const doble = () => anchoDoble.matches;
+
+    function armarPaginas() {
+        const paginas = [{ tipo: 'portada' }];
+        est.paginaDe.clear();
+        const agregar = (lista, tipo) => {
+            for (let i = 0; i < lista.length; i += POR_PAGINA) {
+                const cartas = lista.slice(i, i + POR_PAGINA);
+                cartas.forEach(c => est.paginaDe.set(c.id, paginas.length));
+                paginas.push({ tipo, cartas });
+            }
+        };
+        agregar(est.especiales, 'esp');
+        est.inicioJugadores = paginas.length;
+        agregar(est.jugadores, 'jug');
+        if (paginas.length % 2) paginas.push({ tipo: 'contra' });
+        est.paginas = paginas;
+    }
+
+    function renderPagina(i) {
+        const p = est.paginas[i];
+        const el = crear('div', `pagina ${i % 2 ? 'der' : 'izq'}`);
+        if (!p) { el.classList.add('pagina-vacia'); return el; }
+        if (p.tipo === 'portada' || p.tipo === 'contra') {
+            el.classList.add('portada');
+            const img = crear('img'); img.src = 'logo_torohax.png'; img.alt = '';
+            const h = crear('h2', null, p.tipo === 'portada' ? 'ÁLBUM' : '¡SIGUE JUNTANDO!');
+            const sub = crear('small', null, p.tipo === 'portada' ? 'TOROHAX 2026' : 'SOBRES · TIENDA · CAMBIOS');
+            h.appendChild(sub);
+            el.append(img, h);
+            if (p.tipo === 'portada') {
+                const total = est.cat.cartas.length;
+                const hechas = est.cat.cartas.filter(c => pegadaDe(c.id)).length;
+                el.appendChild(crear('div', 'avance', `${fmt(hechas)} de ${fmt(total)} figuritas pegadas`));
+                const ley = crear('div', 'leyenda');
+                for (const r of est.cat.rarezas) {
+                    const s = crear('span', null, `${r.nombre} · ${String(r.prob).replace('.', ',')}%`);
+                    s.style.setProperty('--c', r.color);
+                    ley.appendChild(s);
+                }
+                el.appendChild(ley);
+            } else {
+                el.appendChild(crear('p', null, 'Cambia tus repetidas en Discord con /album intercambiar o véndelas con /album vender.'));
+            }
+            return el;
+        }
+        const titulo = crear('div', 'pagina-titulo', p.tipo === 'esp' ? 'ESPECIALES' : 'JUGADORES');
+        const primera = p.cartas[0], ultima = p.cartas[p.cartas.length - 1];
+        titulo.appendChild(crear('small', null, `${etiquetaCarta(primera)} – ${etiquetaCarta(ultima)}`));
+        const grid = crear('div', 'pagina-grid');
+        p.cartas.forEach(c => grid.appendChild(renderHueco(c)));
+        el.append(titulo, grid, crear('span', 'pagina-num', String(i)));
+        return el;
+    }
+
+    function renderHueco(c) {
+        const h = crear('button', 'hueco');
+        h.type = 'button';
+        h.dataset.id = c.id;
+        const pegada = pegadaDe(c.id);
+        if (pegada) {
+            const f = figuritas().find(x => x.key === pegada);
+            h.classList.add('lleno');
+            h.appendChild(envolverCarta(c, pegada.slice(pegada.indexOf(':') + 1), { rolOrigen: f && f.rolOrigen }));
+            h.title = `${etiquetaCarta(c)} ${c.n}`;
+        } else {
+            h.append(crear('span', 'hueco-num', c.id), crear('span', 'hueco-nom', c.n));
+            if (variantes(c.id).length) {
+                h.classList.add('pegable');
+                h.appendChild(crear('span', 'hueco-pegar', 'PEGAR'));
+            }
+            h.setAttribute('aria-label', `${etiquetaCarta(c)} ${c.n}: ${variantes(c.id).length ? 'la tienes, toca para pegarla' : 'vacío'}`);
+        }
+        h.addEventListener('click', () => abrirCapaCarta(c));
+        return h;
+    }
+
+    function normalizarPagina(p) {
+        p = Math.max(0, Math.min(p, est.paginas.length - 1));
+        return doble() ? p - (p % 2) : p;
+    }
+
+    function pintarLibro() {
+        const libro = $('#libro');
+        est.pagina = normalizarPagina(est.pagina);
+        libro.classList.toggle('sola', !doble());
+        libro.replaceChildren(...(doble() ? [renderPagina(est.pagina), renderPagina(est.pagina + 1)] : [renderPagina(est.pagina)]));
+        pintarBarraLibro();
+    }
+
+    function pintarBarraLibro() {
+        const total = est.paginas.length;
+        const paso = doble() ? 2 : 1;
+        $('#pagTexto').textContent = doble() ? `Págs. ${est.pagina + 1}-${est.pagina + 2} / ${total}` : `Pág. ${est.pagina + 1} / ${total}`;
+        $('#pagAnterior').disabled = est.pagina <= 0;
+        $('#pagSiguiente').disabled = est.pagina + paso >= total;
+        const seccion = est.pagina + paso - 1 < 1 ? 'portada' : est.pagina + paso - 1 < est.inicioJugadores ? 'especiales' : 'jugadores';
+        document.querySelectorAll('#libroSecciones button').forEach(b => b.classList.toggle('activa', b.dataset.ir === seccion));
+    }
+
+    // Pasar la hoja: la que se va gira sobre el lomo mostrando en su dorso la página que llega
+    function irA(destino, animar = true) {
+        destino = normalizarPagina(destino);
+        if (destino === est.pagina || est.girando) return;
+        const desde = est.pagina;
+        est.pagina = destino;
+        if (!animar || sinMovimiento.matches || !$('#libro').children.length) return pintarLibro();
+        est.girando = true;
+        const libro = $('#libro');
+        const adelante = destino > desde;
+        const hoja = crear('div', `hoja ${adelante ? 'adelante' : 'atras'}`);
+        const frente = crear('div', 'cara frente'), dorso = crear('div', 'cara dorso');
+        let final;
+        if (doble()) {
+            const [izq, der] = libro.children;
+            const nIzq = renderPagina(destino), nDer = renderPagina(destino + 1);
+            if (adelante) { frente.appendChild(der); dorso.appendChild(nIzq); libro.replaceChildren(izq, nDer, hoja); }
+            else { frente.appendChild(izq); dorso.appendChild(nDer); libro.replaceChildren(nIzq, der, hoja); }
+            final = [nIzq, nDer];
+        } else {
+            const actual = libro.firstElementChild, nueva = renderPagina(destino);
+            if (adelante) { frente.appendChild(actual); libro.replaceChildren(nueva, hoja); }
+            else { frente.appendChild(nueva); libro.replaceChildren(actual, hoja); }
+            final = [nueva];
+        }
+        hoja.append(frente, dorso);
+        pintarBarraLibro();
+        const terminar = () => { libro.replaceChildren(...final); est.girando = false; };
+        hoja.addEventListener('animationend', e => { if (e.target === hoja) terminar(); });
+        setTimeout(() => { if (est.girando && hoja.isConnected) terminar(); }, 1200); // por si la animación no avisa
+    }
+
+    const paginaVisible = p => (doble() ? p === est.pagina || p === est.pagina + 1 : p === est.pagina);
+
+    function buscarCarta(txt) {
+        const t = txt.trim().replace(/^#/, '');
+        if (!t) return;
+        let c = est.porId.get(t.toUpperCase()) || est.porId.get(t);
+        if (!c) { const n = norm(t); c = est.cat.cartas.find(x => norm(x.n).includes(n)); }
+        if (!c) return aviso('No encontramos esa figurita en el álbum.', 'error');
+        if (est.vista !== 'album') mostrarVista('album');
+        irA(est.paginaDe.get(c.id), false);
+        const h = document.querySelector(`#libro .hueco[data-id="${CSS.escape(c.id)}"]`);
+        if (h) { h.classList.add('destacado'); h.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => h.classList.remove('destacado'), 3200); }
+    }
+
+    function refrescarHueco(cardId, recien) {
+        const viejo = document.querySelector(`#libro .hueco[data-id="${CSS.escape(cardId)}"]`);
+        const c = est.porId.get(cardId);
+        if (!viejo || !c) return;
+        const nuevo = renderHueco(c);
+        if (recien) nuevo.classList.add('recien');
+        viejo.replaceWith(nuevo);
+    }
+
+    // ---------- Ver / pegar una figurita ----------
+    function cerrarCapa() {
+        const capa = $('#capaCarta');
+        capa.hidden = true;
+        capa.style.background = '';
+        $('.capa-caja', capa).style.opacity = '';
+    }
+
+    function abrirCapaCarta(c, opciones = {}) {
+        const vars = variantes(c.id).sort((a, b) => est.rango[a.rareza] - est.rango[b.rareza]);
+        const enAlbum = est.porId.has(c.id) && !c.fantasma;
+        let elegida = opciones.key || pegadaDe(c.id) || ((vars.find(v => v.rareza === c.r) || vars[0] || {}).key) || null;
+        const capa = $('#capaCarta');
+        capa.hidden = false;
+        const pintar = () => {
+            const f = vars.find(v => v.key === elegida);
+            const rz = f ? f.rareza : c.r;
+            const pegada = pegadaDe(c.id);
+            $('#capaCartaImg').replaceChildren(envolverCarta(c, rz, { rolOrigen: f && f.rolOrigen, noTiene: !f }));
+            const info = $('#capaCartaInfo');
+            info.replaceChildren();
+            info.appendChild(crear('h3', null, c.n || etiquetaCarta(c)));
+            const linea = crear('div', 'rz', `${etiquetaCarta(c)} · ${nombreRz(rz).toUpperCase()}${f && esExclusiva(f) ? ' · EXCLUSIVA' : ''}`);
+            linea.style.setProperty('--c', colorRz(rz));
+            info.appendChild(linea);
+            if (!f) {
+                info.appendChild(crear('p', null, 'Todavía no tienes esta figurita. Sale en los sobres y, a veces, en la tienda del día.'));
+            } else {
+                const n = disponibles(f);
+                info.appendChild(crear('p', null, `Tienes ×${f.cantidad}${pegada === f.key ? ' (1 pegada en el álbum)' : ''}. Libres para cambiar o vender: ${n}.`));
+                if (esExclusiva(f)) info.appendChild(crear('p', null, `⭐ Versión EXCLUSIVA${f.rolOrigen ? ` de cuando era ${f.rolOrigen}` : ''}: ya no sale en los sobres.`));
+            }
+            if (vars.length > 1) {
+                const caja = crear('div', 'variantes');
+                vars.forEach(v => {
+                    const b = crear('button', v.key === elegida ? 'activa' : '', `${nombreRz(v.rareza)}${esExclusiva(v) ? ' · EXCLUSIVA' : ''} ×${v.cantidad}`);
+                    b.type = 'button';
+                    b.style.setProperty('--c', colorRz(v.rareza));
+                    b.addEventListener('click', () => { elegida = v.key; pintar(); });
+                    caja.appendChild(b);
+                });
+                info.appendChild(caja);
+            }
+            const botones = crear('div', 'capa-botones');
+            if (f && enAlbum && pegada !== f.key) {
+                const b = crear('button', 'btn-alb lleno');
+                b.type = 'button';
+                b.append(crear('i', 'fa-solid fa-note-sticky'), document.createTextNode(pegada ? ' Pegar esta versión' : ' Pegar en el álbum'));
+                b.addEventListener('click', () => pegar(c, f.key, b));
+                botones.appendChild(b);
+                if (pegada) info.appendChild(crear('p', null, 'La versión que está pegada vuelve a tus figuritas y queda libre para cambiar o vender.'));
+            } else if (f && pegada === f.key) {
+                botones.appendChild(crear('span', 'tag-pegada', '✔ Pegada en el álbum (no se despega)'));
+            } else if (f && !enAlbum) {
+                info.appendChild(crear('p', null, 'Esta figurita ya no tiene espacio en el álbum, pero la puedes cambiar o vender.'));
+            }
+            const cerrar = crear('button', 'btn-alb gris', 'Cerrar');
+            cerrar.type = 'button';
+            cerrar.addEventListener('click', cerrarCapa);
+            botones.appendChild(cerrar);
+            info.appendChild(botones);
+        };
+        pintar();
+    }
+
+    async function pegar(c, key, boton) {
+        boton.disabled = true;
+        const grande = $('#capaCartaImg .carta');
+        grande.classList.add('levantada');
+        const d = await pedirSeguro('/api/album/pegar', { cardId: c.id, key });
+        if (!d.success) {
+            grande.classList.remove('levantada');
+            boton.disabled = false;
+            return aviso(d.message || 'No se pudo pegar.', 'error');
+        }
+        est.estado = d;
+        pintarDatos();
+        if (est.vista !== 'album') mostrarVista('album');
+        const pag = est.paginaDe.get(c.id);
+        if (!paginaVisible(pag)) irA(pag, false);
+        const hueco = document.querySelector(`#libro .hueco[data-id="${CSS.escape(c.id)}"]`);
+        if (hueco) hueco.scrollIntoView({ block: 'nearest' });
+        await volar(grande, hueco);
+        cerrarCapa();
+        refrescarHueco(c.id, true);
+        aviso('✅ ¡Figurita pegada!', 'ok');
+    }
+
+    // La carta grande vuela hasta su espacio en el álbum
+    function volar(origen, destino) {
+        return new Promise(resolve => {
+            if (!destino || sinMovimiento.matches || !origen.animate) return resolve();
+            const a = origen.getBoundingClientRect(), b = destino.getBoundingClientRect();
+            const clon = origen.cloneNode(true);
+            clon.classList.remove('levantada');
+            clon.classList.add('volando');
+            Object.assign(clon.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px`, transformOrigin: '0 0' });
+            document.body.appendChild(clon);
+            origen.style.visibility = 'hidden';
+            const capa = $('#capaCarta');
+            $('.capa-caja', capa).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+            capa.animate([{ background: 'rgba(0,0,0,.82)' }, { background: 'rgba(0,0,0,0)' }], { duration: 700, fill: 'forwards' });
+            const dx = b.left - a.left, dy = b.top - a.top, s = b.width / a.width;
+            const anim = clon.animate([
+                { transform: 'translate(0, 0) scale(1) rotate(0deg)' },
+                { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 70}px) scale(${((1 + s) / 2 + 0.06).toFixed(3)}) rotate(-7deg)`, offset: 0.5 },
+                { transform: `translate(${dx}px, ${dy}px) scale(${s.toFixed(3)}) rotate(0deg)` }
+            ], { duration: 760, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
+            anim.onfinish = () => { clon.remove(); resolve(); };
+        });
+    }
+
+    // ---------- Figuritas y tienda ----------
+    function pintarTienda() {
+        const cont = $('#ofertas');
+        cont.replaceChildren();
+        const t = est.tienda;
+        if (!t || !t.ofertas || !t.ofertas.length) { cont.appendChild(crear('div', 'vacio', 'La tienda no está disponible ahora.')); return; }
+        const comprada = est.estado.tiendaComprada;
+        for (const o of t.ofertas) {
+            const c = est.porId.get(o.cardId);
+            if (!c) continue;
+            const box = crear('div', 'oferta');
+            const carta = envolverCarta(c, o.rareza);
+            const rz = crear('span', 'oferta-rz', nombreRz(o.rareza).toUpperCase());
+            rz.style.setProperty('--c', colorRz(o.rareza));
+            const b = crear('button', 'btn-alb lleno');
+            b.type = 'button';
+            if (comprada === o.key) { b.textContent = '✔ Comprada'; b.disabled = true; }
+            else if (comprada) { b.textContent = 'Ya compraste hoy'; b.disabled = true; }
+            else {
+                b.append(crear('i', 'fa-solid fa-coins'), document.createTextNode(` ${fmt(o.precio)}`));
+                b.addEventListener('click', () => comprarOferta(o, c, b));
+            }
+            box.append(carta, rz, b);
+            cont.appendChild(box);
+        }
+    }
+
+    async function comprarOferta(o, c, boton) {
+        if (est.estado.torocoins < o.precio) return aviso(`No te alcanza: esta figurita cuesta ${fmt(o.precio)} ToroCoins.`, 'error');
+        const ok = await ThUI.confirm(`¿Comprar ${etiquetaCarta(c)} ${c.n} (${nombreRz(o.rareza)}) por ${fmt(o.precio)} ToroCoins? Solo puedes comprar una por día.`, { okText: 'Comprar' });
+        if (!ok) return;
+        boton.disabled = true;
+        const d = await pedirSeguro('/api/album/tienda/comprar', { slot: o.slot });
+        if (!d.success) { boton.disabled = false; return aviso(d.message || 'No se pudo comprar.', 'error'); }
+        est.estado = d;
+        refrescarVista();
+        aviso('✅ ¡Compraste la figurita del día!', 'ok');
+    }
+
+    function pintarFiguritas() {
+        pintarTienda();
+        const f = figuritas();
+        const grupos = {
+            pegar: f.filter(x => est.porId.has(x.cardId) && !pegadaDe(x.cardId)),
+            repetidas: f.filter(x => repetidas(x) > 0),
+            exclusivas: f.filter(esExclusiva),
+            todas: f
+        };
+        document.querySelectorAll('#chips button').forEach(b => {
+            b.classList.toggle('activa', b.dataset.filtro === est.filtro);
+            b.querySelector('b').textContent = grupos[b.dataset.filtro].length;
+        });
+        const lista = grupos[est.filtro].slice().sort(ordenFigu);
+        const grid = $('#gridFigus');
+        grid.replaceChildren();
+        if (!lista.length) {
+            const textos = { pegar: 'No tienes figuritas nuevas para pegar. ¡Abre un sobre!', repetidas: 'No tienes repetidas.', exclusivas: 'No tienes figuritas exclusivas.', todas: 'Todavía no tienes figuritas. Compra tu primer sobre en la sección Sobres.' };
+            grid.appendChild(crear('div', 'vacio', textos[est.filtro]));
+        }
+        lista.slice(0, est.mostrar).forEach(x => grid.appendChild(renderFigu(x)));
+        $('#masFigus').hidden = lista.length <= est.mostrar;
+    }
+
+    function renderFigu(f) {
+        const c = cartaDe(f);
+        const box = crear('div', 'figu');
+        const carta = envolverCarta(c, f.rareza, { rolOrigen: f.rolOrigen, cantidad: est.filtro === 'repetidas' ? repetidas(f) : f.cantidad });
+        carta.addEventListener('click', () => abrirCapaCarta(c, { key: f.key }));
+        const pie = crear('div', 'figu-pie');
+        const rz = crear('span', 'rz', nombreRz(f.rareza));
+        rz.style.setProperty('--c', colorRz(f.rareza));
+        pie.appendChild(rz);
+        const pegada = pegadaDe(f.cardId);
+        if (pegada === f.key) pie.appendChild(crear('span', 'tag-pegada', '✔ Pegada'));
+        else if (est.porId.has(f.cardId)) {
+            const b = crear('button', 'btn-alb', pegada ? 'Pegar esta' : 'Pegar');
+            b.type = 'button';
+            b.addEventListener('click', () => abrirCapaCarta(c, { key: f.key }));
+            pie.appendChild(b);
+        }
+        box.append(carta, pie);
+        return box;
+    }
+
+    function hhmmss(ms) {
+        const s = Math.max(0, Math.floor(ms / 1000));
+        return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':');
+    }
+    let recargandoTienda = false;
+    function tictac() {
+        if (!est.tienda) return;
+        const resta = new Date(est.tienda.expiraEn).getTime() - (Date.now() + est.desfase);
+        $('#tiendaReloj').textContent = hhmmss(resta);
+        if (resta > 0 || recargandoTienda) return;
+        // Cambió el día en Chile: tienda nueva (y la compra del día se libera)
+        recargandoTienda = true;
+        const anterior = est.tienda.rotacionId;
+        setTimeout(async () => {
+            const [t, e] = await Promise.all([fetch(`${API}/api/album/tienda`).then(r => r.json()).catch(() => null), pedirSeguro(rutaEstado())]);
+            if (t && t.success && t.rotacionId !== anterior) { ponerTienda(t); if (e.success) est.estado = e; if (est.vista === 'figuritas') pintarTienda(); }
+            setTimeout(() => { recargandoTienda = false; }, t && t.rotacionId !== anterior ? 0 : 30000);
+        }, 1500);
+    }
+
+    // ---------- Sobres ----------
+    function pintarSobres() {
+        const cat = est.cat;
+        $('#sobreTexto').textContent = `${cat.porSobre} FIGURITAS`;
+        $('#cantSobres').textContent = est.cant;
+        $('#precioSobres').textContent = fmt(est.cant * cat.precioSobre);
+        $('#menosSobres').disabled = est.cant <= 1;
+        $('#masSobres').disabled = est.cant >= cat.maxSobres;
+        $('#numPendientes').textContent = fmt(est.estado.sobresSinAbrir);
+        $('#btnAbrirSobre').disabled = est.estado.sobresSinAbrir < 1;
+        const tabla = $('#tablaProb');
+        if (!tabla.children.length) {
+            for (const r of cat.rarezas) {
+                const tr = crear('tr');
+                const td = crear('td');
+                const nom = crear('span', 'rz', r.nombre);
+                nom.style.setProperty('--c', r.color);
+                td.appendChild(nom);
+                tr.append(td, crear('td', null, `${String(r.prob).replace('.', ',')}%`));
+                tabla.appendChild(tr);
+            }
+        }
+    }
+
+    async function comprarSobres(boton) {
+        const n = est.cant, total = n * est.cat.precioSobre;
+        if (est.estado.torocoins < total) return aviso(`No te alcanza: ${n > 1 ? `${n} sobres cuestan` : 'un sobre cuesta'} ${fmt(total)} ToroCoins.`, 'error');
+        const ok = await ThUI.confirm(`¿Comprar ${n} sobre${n > 1 ? 's' : ''} por ${fmt(total)} ToroCoins?`, { okText: 'Comprar' });
+        if (!ok) return;
+        boton.disabled = true;
+        const d = await pedirSeguro('/api/album/sobres/comprar', { cantidad: n });
+        boton.disabled = false;
+        if (!d.success) return aviso(d.message || 'No se pudo comprar.', 'error');
+        est.estado = d;
+        pintarDatos();
+        pintarSobres();
+        aviso(`📦 ¡Listo! Tienes ${d.sobresSinAbrir} sobre${d.sobresSinAbrir === 1 ? '' : 's'} sin abrir.`, 'ok');
+    }
+
+    function chispas(el, n) {
+        for (let i = 0; i < n; i++) {
+            const s = crear('span', 'chispa');
+            const ang = Math.random() * Math.PI * 2, dist = 60 + Math.random() * 110;
+            s.style.setProperty('--dx', `${(Math.cos(ang) * dist).toFixed(0)}px`);
+            s.style.setProperty('--dy', `${(Math.sin(ang) * dist).toFixed(0)}px`);
+            s.style.animationDelay = `${(Math.random() * 0.15).toFixed(2)}s`;
+            el.appendChild(s);
+            setTimeout(() => s.remove(), 1400);
+        }
+    }
+
+    function cerrarApertura() {
+        if (est.abriendo) return;
+        $('#capaApertura').hidden = true;
+        refrescarVista();
+    }
+
+    async function abrirSobre() {
+        if (est.abriendo || est.estado.sobresSinAbrir < 1) return;
+        est.abriendo = true;
+        const capa = $('#capaApertura');
+        const sobre = $('#sobreGrande');
+        const fila = $('#revealFila');
+        const txt = $('#aperturaTxt');
+        const botones = $('#aperturaBotones');
+        capa.hidden = false;
+        sobre.hidden = false;
+        sobre.className = 'sobre esperando';
+        fila.hidden = true;
+        fila.replaceChildren();
+        botones.replaceChildren();
+        txt.textContent = 'Preparando tu sobre...';
+        const d = await pedirSeguro('/api/album/sobres/abrir', {});
+        if (!d.success) {
+            est.abriendo = false;
+            capa.hidden = true;
+            return aviso(d.message || 'No se pudo abrir el sobre.', 'error');
+        }
+        est.estado = d;
+        pintarDatos();
+        sobre.className = 'sobre listo';
+        txt.textContent = 'Toca el sobre para abrirlo';
+        await new Promise(res => sobre.addEventListener('click', res, { once: true }));
+        sobre.className = 'sobre rasgando';
+        txt.textContent = '';
+        await esperar(sinMovimiento.matches ? 0 : 650);
+        sobre.hidden = true;
+        est.abriendo = false;
+        mostrarReveal(d.abiertas || []);
+    }
+
+    // Las 4 figuritas boca abajo: la más rara queda al final
+    function mostrarReveal(abiertas) {
+        const fila = $('#revealFila');
+        const txt = $('#aperturaTxt');
+        const botones = $('#aperturaBotones');
+        fila.hidden = false;
+        const orden = abiertas.slice().sort((a, b) => est.rango[b.rareza] - est.rango[a.rareza]);
+        const cartas = orden.map((a, i) => {
+            const c = est.porId.get(a.cardId) || cartaFantasma(a);
+            const r = crear('div', `reveal fx-${a.rareza}`);
+            r.style.animationDelay = `${i * 0.12}s`;
+            r.style.setProperty('--c', colorRz(a.rareza));
+            const dentro = crear('div', 'reveal-in');
+            const dorso = crear('div', 'reveal-dorso');
+            const logo = crear('img'); logo.src = 'logo_torohax.png'; logo.alt = '';
+            dorso.appendChild(logo);
+            const frente = crear('div', 'reveal-frente');
+            frente.appendChild(envolverCarta(c, a.rareza));
+            dentro.append(dorso, frente);
+            r.append(dentro, crear('span', `etiqueta ${a.nueva ? 'nueva' : 'repetida'}`, a.nueva ? 'NUEVA' : 'REPETIDA'), crear('div', 'nombre-rz', nombreRz(a.rareza).toUpperCase()));
+            r.addEventListener('click', () => girarReveal(r, a));
+            fila.appendChild(r);
+            return r;
+        });
+        txt.textContent = 'Toca cada figurita para darla vuelta';
+        const todas = crear('button', 'btn-alb', 'Revelar todas');
+        todas.type = 'button';
+        todas.addEventListener('click', async () => {
+            todas.disabled = true;
+            for (const r of cartas) if (!r.classList.contains('girada')) { r.click(); await esperar(450); }
+        });
+        botones.replaceChildren(todas);
+
+        function girarReveal(r, a) {
+            if (r.classList.contains('girada')) return;
+            r.classList.add('girada');
+            const fuerza = { legendaria: 46, mitica: 32, epica: 22, super_rara: 12 }[a.rareza];
+            if (fuerza) setTimeout(() => chispas(r, fuerza), 380);
+            if (a.rareza === 'legendaria' || a.rareza === 'mitica') setTimeout(() => {
+                const fl = crear('div', 'destello');
+                document.body.appendChild(fl);
+                setTimeout(() => fl.remove(), 1000);
+            }, 380);
+            if (cartas.every(x => x.classList.contains('girada'))) setTimeout(final, 700);
+        }
+        function final() {
+            txt.textContent = abiertas.some(a => a.nueva) ? '¡Pégalas en tu álbum!' : 'Puedes cambiar o vender las repetidas en Discord con /album.';
+            botones.replaceChildren();
+            if (est.estado.sobresSinAbrir > 0) {
+                const otro = crear('button', 'btn-alb lleno', `Abrir otro (${est.estado.sobresSinAbrir})`);
+                otro.type = 'button';
+                otro.addEventListener('click', abrirSobre);
+                botones.appendChild(otro);
+            }
+            const ir = crear('button', 'btn-alb', 'Ir al álbum');
+            ir.type = 'button';
+            ir.addEventListener('click', () => { est.vista = 'album'; cerrarApertura(); });
+            const cerrar = crear('button', 'btn-alb gris', 'Cerrar');
+            cerrar.type = 'button';
+            cerrar.addEventListener('click', cerrarApertura);
+            botones.append(ir, cerrar);
+        }
+    }
+
+    // ---------- Eventos ----------
+    function conectar() {
+        document.querySelectorAll('.alb-nav button').forEach(b => b.addEventListener('click', () => mostrarVista(b.dataset.vista)));
+        document.querySelectorAll('#libroSecciones button').forEach(b => b.addEventListener('click', () => {
+            irA({ portada: 0, especiales: 1, jugadores: est.inicioJugadores }[b.dataset.ir]);
+        }));
+        $('#pagAnterior').addEventListener('click', () => irA(est.pagina - (doble() ? 2 : 1)));
+        $('#pagSiguiente').addEventListener('click', () => irA(est.pagina + (doble() ? 2 : 1)));
+        $('#libroBuscar').addEventListener('submit', e => { e.preventDefault(); buscarCarta($('#libroBuscarTxt').value); });
+        document.querySelectorAll('#chips button').forEach(b => b.addEventListener('click', () => { est.filtro = b.dataset.filtro; est.mostrar = 48; pintarFiguritas(); }));
+        $('#masFigus button').addEventListener('click', () => { est.mostrar += 48; pintarFiguritas(); });
+        $('#menosSobres').addEventListener('click', () => { est.cant = Math.max(1, est.cant - 1); pintarSobres(); });
+        $('#masSobres').addEventListener('click', () => { est.cant = Math.min(est.cat.maxSobres, est.cant + 1); pintarSobres(); });
+        $('#btnComprarSobres').addEventListener('click', e => comprarSobres(e.currentTarget));
+        $('#btnAbrirSobre').addEventListener('click', abrirSobre);
+
+        const capa = $('#capaCarta');
+        capa.addEventListener('click', e => { if (e.target === capa || e.target.closest('[data-cerrar]')) cerrarCapa(); });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                if (!$('#capaApertura').hidden) return cerrarApertura();
+                if (!capa.hidden) return cerrarCapa();
+            }
+            if (est.vista !== 'album' || !capa.hidden || !$('#capaApertura').hidden || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+            if (e.key === 'ArrowRight') irA(est.pagina + (doble() ? 2 : 1));
+            if (e.key === 'ArrowLeft') irA(est.pagina - (doble() ? 2 : 1));
+        });
+
+        // Deslizar para pasar la hoja (celular)
+        const libro = $('#libro');
+        let inicioX = null;
+        libro.addEventListener('pointerdown', e => { inicioX = e.clientX; });
+        libro.addEventListener('pointerup', e => {
+            if (inicioX == null) return;
+            const dx = e.clientX - inicioX;
+            inicioX = null;
+            if (Math.abs(dx) > 60) irA(est.pagina + (dx < 0 ? 1 : -1) * (doble() ? 2 : 1));
+        });
+        anchoDoble.addEventListener('change', () => { if (est.vista === 'album') pintarLibro(); });
+        setInterval(tictac, 1000);
+    }
+
+    async function iniciar() {
+        const cargando = $('#albCargando');
+        try {
+            const [cat, estado, tienda] = await Promise.all([
+                cargarCatalogo(),
+                pedir(rutaEstado()),
+                fetch(`${API}/api/album/tienda`).then(r => r.json()).catch(() => null)
+            ]);
+            if (!estado.success) throw new Error(estado.message || 'No se pudo cargar tu álbum.');
+            est.cat = cat;
+            cat.rarezas.forEach((r, i) => { est.rarezas[r.id] = r; est.rango[r.id] = i; });
+            cat.cartas.forEach((c, i) => { est.porId.set(c.id, c); est.orden.set(c.id, i); });
+            est.especiales = cat.cartas.filter(c => c.e);
+            est.jugadores = cat.cartas.filter(c => !c.e);
+            est.estado = estado;
+            ponerTienda(tienda);
+            await cargarPlantillas();
+            armarPaginas();
+            cargando.remove();
+            $('#albMenu').hidden = false;
+            conectar();
+            pintarDatos();
+            const inicial = location.hash.slice(1);
+            mostrarVista(['album', 'figuritas', 'sobres'].includes(inicial) ? inicial : 'album');
+        } catch (e) {
+            if (e.message === 'sesión') return;
+            console.error(e);
+            cargando.replaceChildren(crear('div', null, `❌ ${e.message && e.message.length < 140 ? e.message : 'No se pudo cargar el álbum.'}`));
+            const reintentar = crear('button', 'btn-alb', 'Reintentar');
+            reintentar.addEventListener('click', () => location.reload());
+            cargando.appendChild(reintentar);
+        }
+    }
+
+    iniciar();
+})();
