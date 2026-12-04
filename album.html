@@ -97,9 +97,13 @@
         .carta-svg.arriba { position: absolute; inset: 0; pointer-events: none; }
         .carta-video { position: absolute; left: 25.33%; top: 26.22%; width: 49.35%; height: 37.7%; border-radius: 50%; object-fit: cover; background: transparent; pointer-events: none; }
         .carta.no-tiene .carta-video { filter: grayscale(1) brightness(.45); }
-        /* Mitades de un mapa: esquinas redondeadas solo por fuera */
+        /* Sticker del Discord: entero dentro del círculo */
+        .carta-sticker { object-fit: contain; padding: 11%; box-sizing: border-box; }
+        /* Mitades de un mapa (o de un banner a lo alto): esquinas redondeadas solo por fuera */
         .carta.mapa-i { border-radius: 6% 0 0 6% / 4.6% 0 0 4.6%; }
         .carta.mapa-d { border-radius: 0 6% 6% 0 / 0 4.6% 4.6% 0; }
+        .carta.mapa-a { border-radius: 6% 6% 0 0 / 4.6% 4.6% 0 0; }
+        .carta.mapa-b { border-radius: 0 0 6% 6% / 0 0 4.6% 4.6%; }
         @keyframes brilloLeg { 0%,100% { filter: drop-shadow(0 0 6px rgba(255,0,64,.55)); } 33% { filter: drop-shadow(0 0 6px rgba(0,200,255,.55)); } 66% { filter: drop-shadow(0 0 6px rgba(255,210,0,.55)); } }
 
         /* ---------- Libro ---------- */
@@ -128,15 +132,36 @@
         .pagina-titulo { display: flex; justify-content: space-between; align-items: baseline; margin: 0 2px 12px; font-family: Oswald, sans-serif; letter-spacing: 2px; font-size: .95rem; color: var(--accent); border-bottom: 1px dashed rgba(93,200,232,.25); padding-bottom: 6px; }
         .pagina-titulo small { color: #6f8f94; font-size: .72rem; letter-spacing: 1px; }
         .pagina-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
-        /* Mapas: las dos mitades juntas, sin espacio entre ellas, del ancho de dos cartas y centradas */
-        .pagina-mapas { display: flex; flex-direction: column; gap: var(--gap); }
-        .mapa-par { display: grid; grid-template-columns: 1fr 1fr; width: calc((100% - 2 * var(--gap)) * 2 / 3); margin: 0 auto; filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); }
-        .mapa-par .hueco::before { display: none; }
-        .mapa-par .hueco-num { margin-top: 0; }
+        /* Toda página mide lo de 3×3 figuritas: un relleno invisible de ese tamaño y el contenido van en la misma celda */
+        .pagina-cuerpo { position: relative; z-index: 1; flex: 1; display: grid; }
+        .pagina-cuerpo > * { grid-area: 1 / 1; min-width: 0; }
+        .pagina-relleno { visibility: hidden; pointer-events: none; }
+        .hueco-relleno { aspect-ratio: var(--carta-ar); }
+        .pagina-contenido { display: flex; flex-direction: column; }
+        /* Fondo apenas visible: el logo de ToroHax (ToroMundial: su banner) */
+        .pagina::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .06; background: center 56% / 62% no-repeat; }
+        .pagina.fondo-logo::before { background-image: url(logo_torohax.png); }
+        .pagina.fondo-mundial::before { background-image: url(album/toromundial-fondo.webp); background-size: cover; opacity: .14; }
+        /* Dos mitades juntas, sin espacio entre ellas (mapas y el banner de ToroMundial) */
+        .par { display: grid; filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); }
+        .par .hueco::before { display: none; }
+        .par .hueco-num { margin-top: 0; }
+        .par .hueco.lleno .carta { box-shadow: none; }
+        .par .hueco.lleno:hover .carta { transform: none; }
         .hueco.mapa-i { border-radius: 8px 0 0 8px; border-right: none; }
         .hueco.mapa-d { border-radius: 0 8px 8px 0; }
-        .mapa-par .hueco.lleno .carta { box-shadow: none; }
-        .mapa-par .hueco.lleno:hover .carta { transform: none; }
+        .hueco.mapa-a { border-radius: 8px 8px 0 0; border-bottom: none; }
+        .hueco.mapa-b { border-radius: 0 0 8px 8px; }
+        /* Mapas: del ancho de dos cartas y centradas */
+        .pagina-mapas { display: flex; flex-direction: column; gap: var(--gap); }
+        .mapa-par { grid-template-columns: 1fr 1fr; width: calc((100% - 2 * var(--gap)) * 2 / 3); margin: 0 auto; }
+        /* ToroMundial, página 1: logo y mapa arriba; el banner a lo alto a la izquierda y los 4 mejores */
+        .tm-1 .tm-logo { grid-area: 1 / 1; }
+        .tm-mapa { grid-area: 1 / 2 / 2 / 4; grid-template-columns: 1fr 1fr; width: calc(100% - var(--gap)); justify-self: center; }
+        .tm-banner { grid-area: 2 / 1 / 4 / 2; align-self: center; }
+        /* ToroMundial, página 2: el 7 ideal sobre la cancha (lugares en album.js) */
+        .tm-cancha { position: relative; flex: 1; border-radius: 8px; background: url(album/toromundial-cancha.svg) center / 100% 100% no-repeat; }
+        .tm-cancha .hueco { position: absolute; width: 22%; transform: translate(-50%, -50%); }
         .pagina-num { position: absolute; bottom: 8px; font: 600 .75rem Oswald, sans-serif; color: #5e7b80; letter-spacing: 1px; }
         .pagina.izq .pagina-num { left: 16px; } .pagina.der .pagina-num, .libro.sola .pagina-num { right: 16px; left: auto; }
 
@@ -421,11 +446,13 @@
                         <button data-ir="premios" hidden>Premios</button>
                         <button data-ir="especiales">Especiales</button>
                         <button data-ir="jugadores">Jugadores</button>
-                        <button data-ir="cromaticas" hidden>Cromáticas</button>
+                        <button data-ir="toromundial" hidden>ToroMundial</button>
+                        <button data-ir="toromatch" hidden>ToroMatch</button>
+                        <button data-ir="stickers" hidden>Stickers</button>
                     </div>
                     <button class="btn-alb btn-por-pegar" id="btnPorPegar" title="Ir a la siguiente figurita que puedes pegar"><i class="fa-solid fa-note-sticky"></i> Para pegar <b id="numPorPegar">0</b></button>
                     <form class="libro-buscar" id="libroBuscar">
-                        <input type="text" id="libroBuscarTxt" placeholder="#ID, A1, E5, C21 o nick" maxlength="40" aria-label="Buscar figurita">
+                        <input type="text" id="libroBuscarTxt" placeholder="#ID, E5, M6, C21 o nick" maxlength="40" aria-label="Buscar figurita">
                         <button class="btn-ico" type="submit" title="Buscar"><i class="fa-solid fa-magnifying-glass"></i></button>
                     </form>
                     <div class="libro-pag">

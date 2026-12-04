@@ -24,15 +24,19 @@
     const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
     const est = {
-        cat: null, rarezas: {}, rango: {}, porId: new Map(), orden: new Map(), premios: [], especiales: [], jugadores: [], cromaticas: [], videos: {},
+        cat: null, rarezas: {}, rango: {}, porId: new Map(), orden: new Map(), videos: {},
+        premios: [], especiales: [], jugadores: [], toromundial: [], cromaticas: [], stickers: [], inicio: {},
         estado: null, tienda: null, desfase: 0, vista: 'album', pagina: 0, paginas: [], paginaDe: new Map(),
-        inicioEspeciales: 1, inicioJugadores: 1, inicioCromaticas: 1, filtro: 'pegar', mostrar: 48, cant: 1, girando: false, abriendo: false, tpl: null
+        filtro: 'pegar', mostrar: 48, cant: 1, girando: false, abriendo: false, tpl: null
     };
-    // Mitad de un mapa (m: 'i' izquierda, 'd' derecha): en el álbum van juntas. Cromática: jugada de ToroMatch en video, id C<número>.
-    // Premio: carta de un premio de un jugador, id A<número> (n = nick, s = premio); la del Torero lleva video (v) en vez de su foto
-    const esMapa = c => !!c.e && (c.m === 'i' || c.m === 'd');
+    // Mitad de un mapa (m: 'i' izquierda y 'd' derecha, o 'a' arriba y 'b' abajo): en el álbum van juntas. Cromática: jugada de
+    // ToroMatch en video, id C<número>. Premio: carta de un premio de un jugador, id A<número> (n = nick, s = premio); la del Torero
+    // lleva video (v) en vez de su foto. ToroMundial: M<número>, p = su lugar en la página. Sticker del Discord: CS<número>, st = imagen
+    const esMapa = c => !!c.e && ['i', 'd', 'a', 'b'].includes(c.m);
     const esCromatica = c => /^C\d+$/.test(c.id);
     const esPremio = c => /^A\d+$/.test(c.id);
+    const esToroMundial = c => /^M\d+$/.test(c.id);
+    const esSticker = c => /^CS\d+$/.test(c.id);
     const conVideo = c => !!c.v || esCromatica(c);
     const MAPAS_POR_PAGINA = 3;
 
@@ -148,11 +152,11 @@
     const colorRz = id => (est.rarezas[id] && est.rarezas[id].color) || '#888';
     const etiquetaCarta = c => (c.e ? c.id : `#${c.id}`);
 
-    // Una figurita que ya no está en el catálogo (jugador sin Discord, especial retirada, jugada borrada o premio perdido): se muestra
-    // con lo que guardó
+    // Una figurita que ya no está en el catálogo (jugador sin Discord, especial retirada, jugada borrada, premio perdido o sticker
+    // borrado): se muestra con lo que guardó
     const cartaFantasma = f => {
-        const tipo = /^[ECA]/.test(f.cardId) ? f.cardId[0] : '';
-        return { id: f.cardId, e: tipo ? 1 : 0, n: { E: 'ESPECIAL', C: 'CROMÁTICA', A: 'PREMIO' }[tipo] || `#${f.cardId}`, s: f.rolOrigen || '', r: f.rareza, fantasma: true };
+        const tipo = (/^(CS|[ECAM])(?=\d)/.exec(f.cardId) || [])[1] || '';
+        return { id: f.cardId, e: tipo ? 1 : 0, n: { E: 'ESPECIAL', C: 'CROMÁTICA', A: 'PREMIO', M: 'TOROMUNDIAL', CS: 'STICKER' }[tipo] || `#${f.cardId}`, s: f.rolOrigen || '', r: f.rareza, fantasma: true };
     };
     const cartaDe = f => est.porId.get(f.cardId) || cartaFantasma(f);
 
@@ -187,43 +191,51 @@
         return { src: FALLBACK, contener: true };
     }
 
-    // Mitad de un mapa: el dibujo llena la carta y el marco va solo por los lados de afuera, así las dos juntas son un solo
-    // mapa sin corte. El SVG del mapa mide lo que dos cartas: la izquierda muestra su primera mitad y la derecha la segunda
+    // Mitad de un mapa (o de un banner partido a lo alto): el dibujo llena la carta y el marco va solo por los lados de afuera, así
+    // las dos juntas se ven como uno solo, sin corte. El SVG mide lo que dos cartas: cada mitad muestra su parte
     let numClipMapa = 0;
+    const NOMBRE_MITAD = { i: 'mitad izquierda', d: 'mitad derecha', a: 'mitad superior', b: 'mitad inferior' };
     function crearCartaMapa(c, rz) {
-        const W = 120.768, H = 158.075, R = 7, B = 2.4, izq = c.m === 'i', S = n => n.toFixed(2);
+        const W = 120.768, H = 158.075, R = 7, B = 2.4, lado = c.m, alto = lado === 'a' || lado === 'b', S = n => n.toFixed(2);
         const el = (tag, attrs, texto) => {
             const e = document.createElementNS(NS, tag);
             for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
             if (texto != null) e.textContent = texto;
             return e;
         };
-        const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'carta-svg', role: 'img', 'aria-label': `${c.id} ${c.n} ${c.s} (${izq ? 'mitad izquierda' : 'mitad derecha'}) · ${nombreRz(rz)}` });
-        const forma = izq ? `M${R} 0H${W}V${H}H${R}A${R} ${R} 0 0 1 0 ${S(H - R)}V${R}A${R} ${R} 0 0 1 ${R} 0Z`
-            : `M0 0H${S(W - R)}A${R} ${R} 0 0 1 ${W} ${R}V${S(H - R)}A${R} ${R} 0 0 1 ${S(W - R)} ${H}H0Z`;
+        const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'carta-svg', role: 'img', 'aria-label': `${c.id} ${c.n} ${c.s} (${NOMBRE_MITAD[lado]}) · ${nombreRz(rz)}` });
+        // Forma y marco: un rectángulo redondeado que sigue de largo por el lado del corte (fuera de la carta), así ese lado queda
+        // recto y sin marco
+        const X = 12;
+        const [fx, fy, fw, fh] = { i: [0, 0, W + X, H], d: [-X, 0, W + X, H], a: [0, 0, W, H + X], b: [0, -X, W, H + X] }[lado];
         const id = `alb-mapa-${++numClipMapa}`;
         const clip = el('clipPath', { id });
-        clip.appendChild(el('path', { d: forma }));
+        clip.appendChild(el('rect', { x: fx, y: fy, width: S(fw), height: S(fh), rx: R }));
+        // Todo se recorta al borde de la carta (.carta-svg deja ver lo de afuera): lo que sigue de largo no pisa a la otra mitad
+        const borde = el('clipPath', { id: `${id}-c` });
+        borde.appendChild(el('rect', { width: W, height: H }));
+        const carta = el('g', { 'clip-path': `url(#${id}-c)` });
         const dentro = el('g', { 'clip-path': `url(#${id})` });
         const { src } = imagenCentro(c);
-        const img = el('image', { x: izq ? 0 : S(-W), y: 0, width: S(2 * W), height: S(H), preserveAspectRatio: 'none' });
+        const img = el('image', { x: lado === 'd' ? S(-W) : 0, y: lado === 'b' ? S(-H) : 0, width: S(alto ? W : 2 * W), height: S(alto ? 2 * H : H), preserveAspectRatio: 'none' });
         img.addEventListener('error', () => img.remove());
         img.setAttribute('href', src);
-        dentro.append(el('rect', { width: W, height: H, fill: '#1b2427' }), img, el('rect', { y: S(H - 24), width: W, height: 24, fill: 'rgba(0,0,0,.5)' }));
-        // Abajo, junto al corte: el nombre en la izquierda y el tipo en la derecha (juntas se leen seguidas)
-        const borde = izq ? W - 6 : 6, ancla = izq ? 'end' : 'start';
-        const linea1 = el('text', { x: S(borde), y: S(H - 13), 'text-anchor': ancla, 'font-family': 'Oswald,sans-serif', 'font-size': '9.5', fill: '#fff', 'letter-spacing': '.6' }, izq ? c.n : c.s);
-        const linea2 = el('text', { x: S(borde), y: S(H - 5), 'text-anchor': ancla, 'font-family': 'Oswald,sans-serif', 'font-size': '5.6', fill: colorRz(rz), 'letter-spacing': '.8' },
-            izq ? '◀ MITAD IZQUIERDA' : 'MITAD DERECHA ▶');
-        dentro.append(linea1, linea2);
-        // El marco solo por fuera: arriba, el lado exterior y abajo
-        const m = B / 2, r = R - m;
-        const marco = izq ? `M${W} ${m}H${R}A${r} ${r} 0 0 0 ${m} ${R}V${S(H - R)}A${r} ${r} 0 0 0 ${R} ${S(H - m)}H${W}`
-            : `M0 ${m}H${S(W - R)}A${r} ${r} 0 0 1 ${S(W - m)} ${R}V${S(H - R)}A${r} ${r} 0 0 1 ${S(W - R)} ${S(H - m)}H0`;
-        const numX = izq ? 5 : W - 5 - 24;
-        svg.append(clip, dentro, el('path', { d: marco, fill: 'none', stroke: colorRz(rz), 'stroke-width': B }),
-            el('rect', { x: numX, y: 4, width: 24, height: 11, rx: 3, fill: 'rgba(0,0,0,.6)', stroke: colorRz(rz), 'stroke-width': '.6' }),
-            el('text', { x: S(numX + 12), y: '12.4', 'text-anchor': 'middle', 'font-family': 'Oswald,sans-serif', 'font-size': '7.5', fill: '#fff' }, c.id));
+        dentro.append(el('rect', { width: W, height: H, fill: '#1b2427' }), img);
+        const banda = () => dentro.appendChild(el('rect', { y: S(H - 24), width: W, height: 24, fill: 'rgba(0,0,0,.5)' }));
+        const lineas = (x, ancla, l1, l2) => dentro.append(
+            el('text', { x: S(x), y: S(H - 13), 'text-anchor': ancla, 'font-family': 'Oswald,sans-serif', 'font-size': '9.5', fill: '#fff', 'letter-spacing': '.6' }, l1),
+            el('text', { x: S(x), y: S(H - 5), 'text-anchor': ancla, 'font-family': 'Oswald,sans-serif', 'font-size': '5.6', fill: colorRz(rz), 'letter-spacing': '.8' }, l2));
+        // Abajo, junto al corte: el nombre en la izquierda y el tipo en la derecha (juntas se leen seguidas). A lo alto, abajo de todo
+        if (lado === 'i') { banda(); lineas(W - 6, 'end', c.n, '◀ MITAD IZQUIERDA'); }
+        if (lado === 'd') { banda(); lineas(6, 'start', c.s, 'MITAD DERECHA ▶'); }
+        if (lado === 'b') { banda(); lineas(W - 6, 'end', c.n, c.s); }
+        const m = B / 2;
+        const [numX, numY] = { i: [5, 4], d: [W - 5 - 24, 4], a: [5, 4], b: [5, H - 24 - 15] }[lado];
+        carta.append(dentro,
+            el('rect', { x: S(fx + m), y: S(fy + m), width: S(fw - B), height: S(fh - B), rx: S(R - m), fill: 'none', stroke: colorRz(rz), 'stroke-width': B }),
+            el('rect', { x: S(numX), y: S(numY), width: 24, height: 11, rx: 3, fill: 'rgba(0,0,0,.6)', stroke: colorRz(rz), 'stroke-width': '.6' }),
+            el('text', { x: S(numX + 12), y: S(numY + 8.4), 'text-anchor': 'middle', 'font-family': 'Oswald,sans-serif', 'font-size': '7.5', fill: '#fff' }, c.id));
+        svg.append(clip, borde, carta);
         return svg;
     }
 
@@ -249,6 +261,10 @@
         const kit = kitDe(c);
         if (kit) {
             g.append(fondo, svgAvatarHaxball(kit.colores.map(x => `#${x}`), kit.angulo, `#${kit.texto}`, CENTRO.cx, CENTRO.cy, CENTRO.r * 0.92));
+            return svg;
+        }
+        if (esSticker(c)) {
+            g.appendChild(fondo); // la imagen va encima (envolverCarta)
             return svg;
         }
         if (conVideo(c)) {
@@ -281,9 +297,9 @@
     const URL_DISCORD = /^https:\/\/(cdn|media)\.discordapp\.(com|net)\/[^\s"'<>]+$/;
     const videoDe = c => { const v = est.videos[c.id]; return v && URL_DISCORD.test(v.video || '') ? v : null; };
 
-    // Cromática: el video va en el círculo, entre el fondo de la carta y lo de encima (degradado, TOROHAX y textos), que pasa a
-    // una segunda capa del mismo tamaño. Se reproduce al pasar el mouse, en la ventana de la carta y al abrir el sobre
-    function ponerVideo(div, svg, v) {
+    // Video de una cromática o imagen de un sticker: va en el círculo, entre el fondo de la carta y lo de encima (degradado,
+    // TOROHAX y textos), que pasa a una segunda capa del mismo tamaño. Así el giro de color del marco cromático no lo cambia
+    function ponerEncima(div, svg, medio) {
         const arriba = svg.cloneNode(true);
         arriba.classList.add('arriba');
         arriba.removeAttribute('role');
@@ -292,15 +308,32 @@
         while (centro.nextSibling) centro.nextSibling.remove();
         while (centroArriba.previousSibling) centroArriba.previousSibling.remove();
         centroArriba.remove();
+        div.append(medio, arriba);
+    }
+    // El video se reproduce al pasar el mouse, en la ventana de la carta y al abrir el sobre
+    function ponerVideo(div, svg, v) {
         const video = crear('video', 'carta-video');
         Object.assign(video, { muted: true, loop: true, playsInline: true, preload: 'none' });
         video.setAttribute('muted', '');
         video.setAttribute('playsinline', '');
         if (v.poster && URL_DISCORD.test(v.poster)) video.poster = v.poster;
         video.src = v.video;
-        div.append(video, arriba);
+        ponerEncima(div, svg, video);
         div.addEventListener('pointerenter', () => video.play().catch(() => {}));
         div.addEventListener('pointerleave', () => { if (!div.closest('.capa, .apertura')) video.pause(); });
+    }
+    // Sticker del Discord (st = "<id>.png" o "<id>.gif"): los PNG (también los animados) del CDN, los GIF de media.discordapp.net
+    const urlSticker = c => {
+        const m = /^(\d{5,25})\.(png|gif)$/.exec(c.st || '');
+        return m && (m[2] === 'gif' ? `https://media.discordapp.net/stickers/${m[1]}.gif` : `https://cdn.discordapp.com/stickers/${m[1]}.png`);
+    };
+    function ponerSticker(div, svg, url) {
+        const img = crear('img', 'carta-video carta-sticker');
+        img.alt = '';
+        img.loading = 'lazy';
+        img.addEventListener('error', () => img.remove());
+        img.src = url;
+        ponerEncima(div, svg, img);
     }
     const reproducir = el => el.querySelectorAll('video.carta-video').forEach(v => v.play().catch(() => {}));
     const pausar = el => el.querySelectorAll('video.carta-video').forEach(v => v.pause());
@@ -313,6 +346,8 @@
         div.appendChild(svg);
         const v = conVideo(c) && videoDe(c);
         if (v) ponerVideo(div, svg, v);
+        const st = esSticker(c) && urlSticker(c);
+        if (st) ponerSticker(div, svg, st);
         if (exclusiva) div.appendChild(crear('span', 'sello', 'EXCLUSIVA'));
         if (o.cantidad > 1) div.appendChild(crear('span', 'cant', `×${o.cantidad}`));
         if (o.noTiene) div.classList.add('no-tiene');
@@ -483,19 +518,36 @@
     // ---------- Libro ----------
     const doble = () => anchoDoble.matches;
 
+    // Secciones en orden (cada una empieza en una página nueva). En Especiales, cada grupo (camisetas, escudos, mapas…) va en sus
+    // propias páginas. ToroMundial son dos páginas con su propio orden (p de cada carta)
+    const NOMBRE_SECCION = { premios: 'Premios', especiales: 'Especiales', jugadores: 'Jugadores', toromundial: 'ToroMundial', toromatch: 'ToroMatch', stickers: 'Stickers' };
+    const seccionDe = c => (esPremio(c) ? 'premios' : esToroMundial(c) ? 'toromundial' : esSticker(c) ? 'stickers' : esCromatica(c) ? 'toromatch' : c.e ? 'especiales' : 'jugadores');
+    const TITULO_GRUPO = { camisetas: 'CAMISETAS', escudos: 'ESCUDOS', especiales: 'ESPECIALES' };
+    const LUGARES_PAG1 = ['logo', 'mapa', 'banner', 'mejor'];
+
     function armarPaginas() {
         const paginas = [{ tipo: 'portada' }];
         est.paginaDe.clear();
-        const agregar = (lista, tipo) => {
+        est.inicio = {};
+        const poner = (p, cartas) => {
+            if (!(p.seccion in est.inicio)) est.inicio[p.seccion] = paginas.length;
+            cartas.forEach(c => est.paginaDe.set(c.id, paginas.length));
+            paginas.push(p);
+        };
+        const agregar = (lista, seccion, titulo) => {
             for (let i = 0; i < lista.length; i += POR_PAGINA) {
                 const cartas = lista.slice(i, i + POR_PAGINA);
-                cartas.forEach(c => est.paginaDe.set(c.id, paginas.length));
-                paginas.push({ tipo, cartas });
+                poner({ tipo: 'grid', seccion, titulo, cartas }, cartas);
             }
         };
-        agregar(est.premios, 'pre');
-        est.inicioEspeciales = paginas.length;
-        agregar(est.especiales.filter(c => !esMapa(c)), 'esp');
+        agregar(est.premios, 'premios', 'PREMIOS');
+        const grupos = new Map();
+        for (const c of est.especiales.filter(c => !esMapa(c))) {
+            const g = TITULO_GRUPO[c.g] ? c.g : 'especiales';
+            if (!grupos.has(g)) grupos.set(g, []);
+            grupos.get(g).push(c);
+        }
+        for (const [g, lista] of grupos) agregar(lista, 'especiales', TITULO_GRUPO[g]);
         // Mapas: cada uno con sus dos mitades juntas (izquierda y la derecha que la sigue), uno por fila
         const pares = [];
         est.especiales.filter(esMapa).forEach(c => {
@@ -505,62 +557,121 @@
         });
         for (let i = 0; i < pares.length; i += MAPAS_POR_PAGINA) {
             const filas = pares.slice(i, i + MAPAS_POR_PAGINA);
-            filas.flat().forEach(c => est.paginaDe.set(c.id, paginas.length));
-            paginas.push({ tipo: 'map', cartas: filas.flat(), filas });
+            poner({ tipo: 'map', seccion: 'especiales', titulo: 'MAPAS', cartas: filas.flat(), filas }, filas.flat());
         }
-        est.inicioJugadores = paginas.length;
-        agregar(est.jugadores, 'jug');
-        est.inicioCromaticas = paginas.length;
-        agregar(est.cromaticas, 'cro');
+        agregar(est.jugadores, 'jugadores', 'JUGADORES');
+        const pag1 = est.toromundial.filter(c => LUGARES_PAG1.includes(c.p)), pag2 = est.toromundial.filter(c => !LUGARES_PAG1.includes(c.p));
+        if (pag1.length) poner({ tipo: 'tm1', seccion: 'toromundial', titulo: 'TOROMUNDIAL', cartas: pag1 }, pag1);
+        if (pag2.length) poner({ tipo: 'tm7', seccion: 'toromundial', titulo: 'TOROMUNDIAL · 7 IDEAL', cartas: pag2 }, pag2);
+        agregar(est.cromaticas, 'toromatch', 'TOROMATCH');
+        agregar(est.stickers, 'stickers', 'STICKERS');
         if (paginas.length % 2) paginas.push({ tipo: 'contra' });
         est.paginas = paginas;
     }
-    const TITULO_PAGINA = { pre: 'PREMIOS', esp: 'ESPECIALES', map: 'MAPAS', jug: 'JUGADORES', cro: 'CROMÁTICAS' };
-    const SECCION_PAGINA = { portada: 'portada', pre: 'premios', esp: 'especiales', map: 'especiales', jug: 'jugadores', cro: 'cromaticas' };
+    const seccionPagina = p => (p.tipo === 'portada' ? 'portada' : p.seccion);
+
+    // Toda página mide lo que una de 3×3 figuritas con su título: un relleno invisible de ese tamaño va en la misma celda que el
+    // contenido (si el contenido es más alto, como la portada en un celular, la página crece)
+    function relleno() {
+        const r = crear('div', 'pagina-relleno');
+        r.setAttribute('aria-hidden', 'true');
+        const grid = crear('div', 'pagina-grid');
+        for (let k = 0; k < POR_PAGINA; k++) grid.appendChild(crear('div', 'hueco-relleno'));
+        r.append(crear('div', 'pagina-titulo', '\u00a0'), grid);
+        return r;
+    }
+    // Fondo apenas visible: el logo de ToroHax; en ToroMundial, su banner, y en el 7 ideal, la cancha
+    const FONDO_PAGINA = { tm1: 'fondo-mundial', tm7: 'fondo-cancha' };
+    // 7 ideal sobre la cancha (centro de cada carta, en % de la cancha): de abajo hacia arriba arquero, defensas, medios y
+    // delanteros, y el capitán en la esquina
+    const LUGARES_7 = { gk: [[50, 87.5]], def: [[26, 62.5], [74, 62.5]], med: [[38, 37.5], [62, 37.5]], del: [[26, 12.5], [74, 12.5]], cap: [[12, 87.5]] };
+
+    function cuerpoPagina(p) {
+        if (p.tipo === 'map') {
+            const grid = crear('div', 'pagina-mapas');
+            for (const fila of p.filas) {
+                const par = crear('div', 'mapa-par par');
+                fila.forEach(c => par.appendChild(renderHueco(c)));
+                grid.appendChild(par);
+            }
+            return grid;
+        }
+        if (p.tipo === 'tm1') {
+            // Fila 1: logo y mapa (doble). Filas 2 y 3: el banner (doble, a lo alto) y los 4 mejores
+            const grid = crear('div', 'pagina-grid tm-1');
+            const de = lugar => p.cartas.filter(c => c.p === lugar);
+            const par = (lista, clase) => {
+                const w = crear('div', `par ${clase}`);
+                lista.forEach(c => w.appendChild(renderHueco(c)));
+                grid.appendChild(w);
+            };
+            de('logo').forEach(c => { const h = renderHueco(c); h.classList.add('tm-logo'); grid.appendChild(h); });
+            par(de('mapa'), 'tm-mapa');
+            par(de('banner'), 'tm-banner');
+            de('mejor').slice(0, 4).forEach((c, k) => {
+                const h = renderHueco(c);
+                h.style.gridArea = `${2 + (k >> 1)} / ${2 + (k & 1)}`;
+                grid.appendChild(h);
+            });
+            return grid;
+        }
+        if (p.tipo === 'tm7') {
+            const cancha = crear('div', 'tm-cancha');
+            const usados = {};
+            for (const c of p.cartas) {
+                const k = usados[c.p] || 0;
+                usados[c.p] = k + 1;
+                const lugar = (LUGARES_7[c.p] || [])[k];
+                if (!lugar) continue;
+                const h = renderHueco(c);
+                h.style.left = `${lugar[0]}%`;
+                h.style.top = `${lugar[1]}%`;
+                cancha.appendChild(h);
+            }
+            return cancha;
+        }
+        const grid = crear('div', 'pagina-grid');
+        p.cartas.forEach(c => grid.appendChild(renderHueco(c)));
+        return grid;
+    }
 
     function renderPagina(i) {
         const p = est.paginas[i];
         const el = crear('div', `pagina ${i % 2 ? 'der' : 'izq'}`);
+        const cuerpo = crear('div', 'pagina-cuerpo');
+        const contenido = crear('div', 'pagina-contenido');
+        cuerpo.append(relleno(), contenido);
+        el.appendChild(cuerpo);
         if (!p) { el.classList.add('pagina-vacia'); return el; }
         if (p.tipo === 'portada' || p.tipo === 'contra') {
-            el.classList.add('portada');
+            contenido.classList.add('portada');
             const img = crear('img'); img.src = 'logo_torohax.png'; img.alt = '';
             const h = crear('h2', null, p.tipo === 'portada' ? 'ÁLBUM' : '¡SIGUE JUNTANDO!');
             const sub = crear('small', null, p.tipo === 'portada' ? 'TOROHAX 2026' : 'SOBRES · TIENDA · CAMBIOS');
             h.appendChild(sub);
-            el.append(img, h);
+            contenido.append(img, h);
             if (p.tipo === 'portada') {
                 const total = est.cat.cartas.length;
                 const hechas = est.cat.cartas.filter(c => pegadaDe(c.id)).length;
-                el.appendChild(crear('div', 'avance', `${fmt(hechas)} de ${fmt(total)} figuritas pegadas`));
+                contenido.appendChild(crear('div', 'avance', `${fmt(hechas)} de ${fmt(total)} figuritas pegadas`));
                 const ley = crear('div', 'leyenda');
                 for (const r of rarezasEnOrden()) {
                     const s = crear('span', null, `${r.nombre} · ${textoProb(r)}`);
                     s.style.setProperty('--c', r.color);
                     ley.appendChild(s);
                 }
-                el.appendChild(ley);
+                contenido.appendChild(ley);
             } else {
-                el.appendChild(crear('p', null, 'Cambia tus repetidas en Discord con /intercambio o véndelas con /album vender.'));
+                contenido.appendChild(crear('p', null, 'Cambia tus repetidas en Discord con /intercambio o véndelas con /album vender.'));
             }
             return el;
         }
-        const titulo = crear('div', 'pagina-titulo', TITULO_PAGINA[p.tipo]);
+        el.classList.add(FONDO_PAGINA[p.tipo] || 'fondo-logo');
+        const titulo = crear('div', 'pagina-titulo', p.titulo);
         const primera = p.cartas[0], ultima = p.cartas[p.cartas.length - 1];
         titulo.appendChild(crear('small', null, `${etiquetaCarta(primera)} – ${etiquetaCarta(ultima)}`));
-        let grid;
-        if (p.tipo === 'map') {
-            grid = crear('div', 'pagina-mapas');
-            for (const fila of p.filas) {
-                const par = crear('div', 'mapa-par');
-                fila.forEach(c => par.appendChild(renderHueco(c)));
-                grid.appendChild(par);
-            }
-        } else {
-            grid = crear('div', 'pagina-grid');
-            p.cartas.forEach(c => grid.appendChild(renderHueco(c)));
-        }
-        el.append(titulo, grid, crear('span', 'pagina-num', String(i + 1)));
+        contenido.append(titulo, cuerpoPagina(p));
+        el.appendChild(crear('span', 'pagina-num', String(i + 1)));
         return el;
     }
 
@@ -631,8 +742,8 @@
         $('#pagSiguiente').disabled = est.pagina + paso >= total;
         // La sección de la última hoja a la vista (la contratapa cuenta como la anterior)
         let ultima = Math.min(est.pagina + paso - 1, total - 1);
-        while (ultima > 0 && !SECCION_PAGINA[est.paginas[ultima].tipo]) ultima--;
-        const seccion = SECCION_PAGINA[est.paginas[ultima].tipo];
+        while (ultima > 0 && !seccionPagina(est.paginas[ultima])) ultima--;
+        const seccion = seccionPagina(est.paginas[ultima]);
         document.querySelectorAll('#libroSecciones button').forEach(b => b.classList.toggle('activa', b.dataset.ir === seccion));
     }
 
@@ -709,7 +820,7 @@
             const hojas = est.paginas.slice(p, p + paso);
             const cartas = hojas.flatMap(h => h.cartas || []);
             const conCartas = hojas.find(h => h.cartas);
-            const nombre = conCartas ? { premios: 'Premios', especiales: 'Especiales', jugadores: 'Jugadores', cromaticas: 'Cromáticas' }[SECCION_PAGINA[conCartas.tipo]] : (grupo || 'Inicio');
+            const nombre = conCartas ? NOMBRE_SECCION[conCartas.seccion] : (grupo || 'Inicio');
             if (nombre !== grupo) {
                 grupo = nombre;
                 grid = crear('div', 'indice-grid');
@@ -1204,7 +1315,8 @@
     function conectar() {
         document.querySelectorAll('.alb-nav button').forEach(b => b.addEventListener('click', () => mostrarVista(b.dataset.vista)));
         document.querySelectorAll('#libroSecciones button').forEach(b => b.addEventListener('click', () => {
-            irA({ portada: 0, premios: 1, especiales: est.inicioEspeciales, jugadores: est.inicioJugadores, cromaticas: est.inicioCromaticas }[b.dataset.ir]);
+            const destino = b.dataset.ir === 'portada' ? 0 : est.inicio[b.dataset.ir];
+            if (destino !== undefined) irA(destino);
         }));
         $('#pagAnterior').addEventListener('click', () => irA(est.pagina - (doble() ? 2 : 1)));
         $('#pagSiguiente').addEventListener('click', () => irA(est.pagina + (doble() ? 2 : 1)));
@@ -1266,12 +1378,12 @@
             est.videos = videos && videos.success && videos.videos && typeof videos.videos === 'object' ? videos.videos : {};
             cat.rarezas.forEach((r, i) => { est.rarezas[r.id] = r; est.rango[r.id] = i; });
             cat.cartas.forEach((c, i) => { est.porId.set(c.id, c); est.orden.set(c.id, i); });
-            est.premios = cat.cartas.filter(esPremio);
-            est.especiales = cat.cartas.filter(c => c.e && !esCromatica(c) && !esPremio(c));
-            est.jugadores = cat.cartas.filter(c => !c.e);
-            est.cromaticas = cat.cartas.filter(esCromatica);
-            $('#libroSecciones [data-ir="premios"]').hidden = !est.premios.length;
-            $('#libroSecciones [data-ir="cromaticas"]').hidden = !est.cromaticas.length;
+            const deSeccion = sec => cat.cartas.filter(c => seccionDe(c) === sec);
+            Object.assign(est, { premios: deSeccion('premios'), especiales: deSeccion('especiales'), jugadores: deSeccion('jugadores'),
+                toromundial: deSeccion('toromundial'), cromaticas: deSeccion('toromatch'), stickers: deSeccion('stickers') });
+            document.querySelectorAll('#libroSecciones [data-ir]').forEach(b => {
+                if (b.dataset.ir !== 'portada') b.hidden = !cat.cartas.some(c => seccionDe(c) === b.dataset.ir);
+            });
             est.estado = estado;
             ponerTienda(tienda);
             await cargarPlantillas();
