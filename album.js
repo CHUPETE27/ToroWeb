@@ -24,13 +24,16 @@
     const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
     const est = {
-        cat: null, rarezas: {}, rango: {}, porId: new Map(), orden: new Map(), especiales: [], jugadores: [], cromaticas: [], videos: {},
+        cat: null, rarezas: {}, rango: {}, porId: new Map(), orden: new Map(), premios: [], especiales: [], jugadores: [], cromaticas: [], videos: {},
         estado: null, tienda: null, desfase: 0, vista: 'album', pagina: 0, paginas: [], paginaDe: new Map(),
-        inicioJugadores: 1, inicioCromaticas: 1, filtro: 'pegar', mostrar: 48, cant: 1, girando: false, abriendo: false, tpl: null
+        inicioEspeciales: 1, inicioJugadores: 1, inicioCromaticas: 1, filtro: 'pegar', mostrar: 48, cant: 1, girando: false, abriendo: false, tpl: null
     };
-    // Mitad de un mapa (m: 'i' izquierda, 'd' derecha): en el álbum van juntas. Cromática: jugada de ToroMatch en video, id C<número>
+    // Mitad de un mapa (m: 'i' izquierda, 'd' derecha): en el álbum van juntas. Cromática: jugada de ToroMatch en video, id C<número>.
+    // Premio: carta de un premio de un jugador, id A<número> (n = nick, s = premio); la del Torero lleva video (v) en vez de su foto
     const esMapa = c => !!c.e && (c.m === 'i' || c.m === 'd');
     const esCromatica = c => /^C\d+$/.test(c.id);
+    const esPremio = c => /^A\d+$/.test(c.id);
+    const conVideo = c => !!c.v || esCromatica(c);
     const MAPAS_POR_PAGINA = 3;
 
     // ---------- Servidor ----------
@@ -145,10 +148,11 @@
     const colorRz = id => (est.rarezas[id] && est.rarezas[id].color) || '#888';
     const etiquetaCarta = c => (c.e ? c.id : `#${c.id}`);
 
-    // Una figurita que ya no está en el catálogo (jugador sin Discord, especial retirada o jugada borrada): se muestra con lo que guardó
+    // Una figurita que ya no está en el catálogo (jugador sin Discord, especial retirada, jugada borrada o premio perdido): se muestra
+    // con lo que guardó
     const cartaFantasma = f => {
-        const tipo = /^[EC]/.test(f.cardId) ? f.cardId[0] : '';
-        return { id: f.cardId, e: tipo ? 1 : 0, n: tipo === 'E' ? 'ESPECIAL' : tipo === 'C' ? 'CROMÁTICA' : `#${f.cardId}`, s: f.rolOrigen || '', r: f.rareza, fantasma: true };
+        const tipo = /^[ECA]/.test(f.cardId) ? f.cardId[0] : '';
+        return { id: f.cardId, e: tipo ? 1 : 0, n: { E: 'ESPECIAL', C: 'CROMÁTICA', A: 'PREMIO' }[tipo] || `#${f.cardId}`, s: f.rolOrigen || '', r: f.rareza, fantasma: true };
     };
     const cartaDe = f => est.porId.get(f.cardId) || cartaFantasma(f);
 
@@ -247,7 +251,7 @@
             g.append(fondo, svgAvatarHaxball(kit.colores.map(x => `#${x}`), kit.angulo, `#${kit.texto}`, CENTRO.cx, CENTRO.cy, CENTRO.r * 0.92));
             return svg;
         }
-        if (esCromatica(c)) {
+        if (conVideo(c)) {
             // El video va encima (envolverCarta); esto se ve mientras carga o si no hay video
             const color = fondo.cloneNode();
             color.setAttribute('fill', 'url(#alb-croma)');
@@ -307,7 +311,7 @@
         const exclusiva = !!c.fantasma || c.r !== rz;
         const svg = crearCarta(c, rz, exclusiva ? o.rolOrigen : null);
         div.appendChild(svg);
-        const v = esCromatica(c) && videoDe(c);
+        const v = conVideo(c) && videoDe(c);
         if (v) ponerVideo(div, svg, v);
         if (exclusiva) div.appendChild(crear('span', 'sello', 'EXCLUSIVA'));
         if (o.cantidad > 1) div.appendChild(crear('span', 'cant', `×${o.cantidad}`));
@@ -489,6 +493,8 @@
                 paginas.push({ tipo, cartas });
             }
         };
+        agregar(est.premios, 'pre');
+        est.inicioEspeciales = paginas.length;
         agregar(est.especiales.filter(c => !esMapa(c)), 'esp');
         // Mapas: cada uno con sus dos mitades juntas (izquierda y la derecha que la sigue), uno por fila
         const pares = [];
@@ -509,8 +515,8 @@
         if (paginas.length % 2) paginas.push({ tipo: 'contra' });
         est.paginas = paginas;
     }
-    const TITULO_PAGINA = { esp: 'ESPECIALES', map: 'MAPAS', jug: 'JUGADORES', cro: 'CROMÁTICAS' };
-    const SECCION_PAGINA = { portada: 'portada', esp: 'especiales', map: 'especiales', jug: 'jugadores', cro: 'cromaticas' };
+    const TITULO_PAGINA = { pre: 'PREMIOS', esp: 'ESPECIALES', map: 'MAPAS', jug: 'JUGADORES', cro: 'CROMÁTICAS' };
+    const SECCION_PAGINA = { portada: 'portada', pre: 'premios', esp: 'especiales', map: 'especiales', jug: 'jugadores', cro: 'cromaticas' };
 
     function renderPagina(i) {
         const p = est.paginas[i];
@@ -574,6 +580,7 @@
             h.title = `${etiquetaCarta(c)} ${c.n}`;
         } else {
             h.append(crear('span', 'hueco-num', c.id), crear('span', 'hueco-nom', c.n));
+            if (esPremio(c)) h.appendChild(crear('span', 'hueco-nom', c.s));
             if (variantes(c.id).length) {
                 h.classList.add('pegable');
                 h.appendChild(crear('span', 'hueco-pegar', 'PEGAR'));
@@ -702,7 +709,7 @@
             const hojas = est.paginas.slice(p, p + paso);
             const cartas = hojas.flatMap(h => h.cartas || []);
             const conCartas = hojas.find(h => h.cartas);
-            const nombre = conCartas ? { especiales: 'Especiales', jugadores: 'Jugadores', cromaticas: 'Cromáticas' }[SECCION_PAGINA[conCartas.tipo]] : (grupo || 'Inicio');
+            const nombre = conCartas ? { premios: 'Premios', especiales: 'Especiales', jugadores: 'Jugadores', cromaticas: 'Cromáticas' }[SECCION_PAGINA[conCartas.tipo]] : (grupo || 'Inicio');
             if (nombre !== grupo) {
                 grupo = nombre;
                 grid = crear('div', 'indice-grid');
@@ -761,7 +768,7 @@
             const info = $('#capaCartaInfo');
             info.replaceChildren();
             info.appendChild(crear('h3', null, c.n || etiquetaCarta(c)));
-            const linea = crear('div', 'rz', `${etiquetaCarta(c)} · ${nombreRz(rz).toUpperCase()}${f && esExclusiva(f) ? ' · EXCLUSIVA' : ''}`);
+            const linea = crear('div', 'rz', `${etiquetaCarta(c)}${esPremio(c) && c.s ? ` · ${c.s}` : ''} · ${nombreRz(rz).toUpperCase()}${f && esExclusiva(f) ? ' · EXCLUSIVA' : ''}`);
             linea.style.setProperty('--c', colorRz(rz));
             info.appendChild(linea);
             if (!f) {
@@ -1197,7 +1204,7 @@
     function conectar() {
         document.querySelectorAll('.alb-nav button').forEach(b => b.addEventListener('click', () => mostrarVista(b.dataset.vista)));
         document.querySelectorAll('#libroSecciones button').forEach(b => b.addEventListener('click', () => {
-            irA({ portada: 0, especiales: 1, jugadores: est.inicioJugadores, cromaticas: est.inicioCromaticas }[b.dataset.ir]);
+            irA({ portada: 0, premios: 1, especiales: est.inicioEspeciales, jugadores: est.inicioJugadores, cromaticas: est.inicioCromaticas }[b.dataset.ir]);
         }));
         $('#pagAnterior').addEventListener('click', () => irA(est.pagina - (doble() ? 2 : 1)));
         $('#pagSiguiente').addEventListener('click', () => irA(est.pagina + (doble() ? 2 : 1)));
@@ -1259,9 +1266,11 @@
             est.videos = videos && videos.success && videos.videos && typeof videos.videos === 'object' ? videos.videos : {};
             cat.rarezas.forEach((r, i) => { est.rarezas[r.id] = r; est.rango[r.id] = i; });
             cat.cartas.forEach((c, i) => { est.porId.set(c.id, c); est.orden.set(c.id, i); });
-            est.especiales = cat.cartas.filter(c => c.e && !esCromatica(c));
+            est.premios = cat.cartas.filter(esPremio);
+            est.especiales = cat.cartas.filter(c => c.e && !esCromatica(c) && !esPremio(c));
             est.jugadores = cat.cartas.filter(c => !c.e);
             est.cromaticas = cat.cartas.filter(esCromatica);
+            $('#libroSecciones [data-ir="premios"]').hidden = !est.premios.length;
             $('#libroSecciones [data-ir="cromaticas"]').hidden = !est.cromaticas.length;
             est.estado = estado;
             ponerTienda(tienda);
