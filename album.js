@@ -662,7 +662,7 @@
                 }
                 contenido.appendChild(ley);
             } else {
-                contenido.appendChild(crear('p', null, 'Cambia tus repetidas en Discord con /intercambio o véndelas con /album vender.'));
+                contenido.appendChild(crear('p', null, 'Cambia tus repetidas con otros jugadores en Discord: /intercambio.'));
             }
             return el;
         }
@@ -1148,7 +1148,7 @@
         pintarDatos();
         pintarSobres();
         sonido.brillo('mitica');
-        aviso(`🎁 ¡Código canjeado! Recibiste ${fmt(d.recibidos)} sobres.`, 'ok');
+        aviso(`🎁 ¡Código canjeado! Recibiste ${d.recibidos === 1 ? 'un sobre' : `${fmt(d.recibidos)} sobres`}.`, 'ok');
     }
 
     function pintarSobres() {
@@ -1293,7 +1293,7 @@
             if (cartas.every(x => x.classList.contains('girada'))) setTimeout(final, 700);
         }
         function final() {
-            txt.textContent = abiertas.some(a => a.nueva) ? '¡Pégalas en tu álbum!' : 'Puedes cambiar las repetidas en Discord con /intercambio o venderlas con /album vender.';
+            txt.textContent = abiertas.some(a => a.nueva) ? '¡Pégalas en tu álbum!' : 'Puedes cambiar las repetidas en Discord con /intercambio.';
             botones.replaceChildren();
             if (est.estado.sobresSinAbrir > 0) {
                 const otro = crear('button', 'btn-alb lleno', `Abrir otro (${est.estado.sobresSinAbrir})`);
