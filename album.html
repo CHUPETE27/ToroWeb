@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800&family=Oswald:wght@500;600&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@600;800&family=Oswald:wght@500;600&display=swap">
     <script>
         if (!localStorage.getItem('toroHaxLoggedId') || !localStorage.getItem('toroHaxToken')) {
             localStorage.clear();
@@ -104,6 +104,12 @@
         .carta.mapa-d { border-radius: 0 6% 6% 0 / 0 4.6% 4.6% 0; }
         .carta.mapa-a { border-radius: 6% 6% 0 0 / 4.6% 4.6% 0 0; }
         .carta.mapa-b { border-radius: 0 0 6% 6% / 0 0 4.6% 4.6%; }
+        /* Mapa de una sola carta acostada, y los cuartos de uno en 2×2 */
+        .carta.mapa-h { aspect-ratio: 158.08 / 120.77; border-radius: 4.6% / 6%; }
+        .carta.mapa-ai { border-radius: 6% 0 0 0 / 4.6% 0 0 0; }
+        .carta.mapa-ad { border-radius: 0 6% 0 0 / 0 4.6% 0 0; }
+        .carta.mapa-bi { border-radius: 0 0 0 6% / 0 0 0 4.6%; }
+        .carta.mapa-bd { border-radius: 0 0 6% 0 / 0 0 4.6% 0; }
         @keyframes brilloLeg { 0%,100% { filter: drop-shadow(0 0 6px rgba(255,0,64,.55)); } 33% { filter: drop-shadow(0 0 6px rgba(0,200,255,.55)); } 66% { filter: drop-shadow(0 0 6px rgba(255,210,0,.55)); } }
 
         /* ---------- Libro ---------- */
@@ -152,9 +158,18 @@
         .hueco.mapa-d { border-radius: 0 8px 8px 0; }
         .hueco.mapa-a { border-radius: 8px 8px 0 0; border-bottom: none; }
         .hueco.mapa-b { border-radius: 0 0 8px 8px; }
+        .hueco.mapa-h { aspect-ratio: 158.08 / 120.77; }
+        .hueco.mapa-ai { border-radius: 8px 0 0 0; border-right: none; border-bottom: none; }
+        .hueco.mapa-ad { border-radius: 0 8px 0 0; border-bottom: none; }
+        .hueco.mapa-bi { border-radius: 0 0 0 8px; border-right: none; }
+        .hueco.mapa-bd { border-radius: 0 0 8px 0; }
         /* Mapas: del ancho de dos cartas y centradas */
         .pagina-mapas { display: flex; flex-direction: column; gap: var(--gap); }
-        .mapa-par { grid-template-columns: 1fr 1fr; width: calc((100% - 2 * var(--gap)) * 2 / 3); margin: 0 auto; }
+        .mapa-par, .mapa-cuadro { grid-template-columns: 1fr 1fr; width: calc((100% - 2 * var(--gap)) * 2 / 3); margin: 0 auto; }
+        /* Mapas de una sola carta: juntos en la fila; la acostada mide lo mismo de alto que una parada (ANCHO_SUELTA en album.js) */
+        .mapa-sueltas { display: flex; justify-content: center; align-items: center; gap: var(--gap); }
+        .mapa-sueltas .hueco { flex: none; width: calc((100% - 2 * var(--gap)) / 3); }
+        .mapa-sueltas .hueco.mapa-h { width: calc((100% - 2 * var(--gap)) / 3 * 1.7133); }
         /* ToroMundial, página 1: logo y mapa arriba; el banner a lo alto a la izquierda y los 4 mejores */
         .tm-1 .tm-logo { grid-area: 1 / 1; }
         .tm-mapa { grid-area: 1 / 2 / 2 / 4; grid-template-columns: 1fr 1fr; width: calc(100% - var(--gap)); justify-self: center; }
@@ -335,7 +350,7 @@
         .reveal-in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .75s cubic-bezier(.3,1.3,.5,1); }
         .reveal.girada .reveal-in { transform: rotateY(180deg); }
         .reveal-dorso, .reveal-frente { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-        .reveal-frente { transform: rotateY(180deg); }
+        .reveal-frente { transform: rotateY(180deg); display: flex; align-items: center; }
         .reveal-dorso { border-radius: 7%/5.3%; background: radial-gradient(circle at 50% 42%, rgba(var(--alb-rgb), .25), transparent 55%), repeating-linear-gradient(45deg, #0e2f34 0 10px, #0b272b 10px 20px);
             border: 3px solid #1d4a50; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 24px rgba(0,0,0,.6); }
         .reveal-dorso img { width: 55%; opacity: .9; }
@@ -495,7 +510,7 @@
                         <div class="regalos-lista" id="listaRegalos"></div>
                         <form class="canje" id="formCanje" autocomplete="off">
                             <label for="txtCodigo"><i class="fa-solid fa-ticket"></i> Canjear código</label>
-                            <p>Escribe un código para recibir sobres gratis. Cada código se canjea una vez por cuenta.</p>
+                            <p>Escribe un código para recibir sobres gratis. Cada código se canjea una vez por cuenta. También puedes escribir el nombre de un equipo (por ejemplo Colo-Colo) para recibir la figurita de su escudo: una sola vez por cuenta.</p>
                             <div class="canje-fila">
                                 <input type="text" id="txtCodigo" maxlength="40" placeholder="Tu código" autocomplete="off" spellcheck="false">
                                 <button class="btn-alb lleno" type="submit">Canjear</button>

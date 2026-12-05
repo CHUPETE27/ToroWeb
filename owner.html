@@ -112,6 +112,28 @@
         .aceptada-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
         .aceptada-info strong { overflow-wrap: anywhere; }
 
+        /* Regalos del álbum */
+        .regalo-form { width: 100%; max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+        .regalo-fila { display: flex; flex-direction: column; gap: 10px; }
+        .regalo-fila[hidden] { display: none; }
+        .regalo-label { color: #bdc3c7; font-weight: bold; }
+        .regalo-opciones { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+        .regalo-form .owner-input { text-align: left; font-family: inherit; }
+        .regalo-form .regalo-cantidad { max-width: 140px; text-align: center; }
+        .regalo-info { color: #7d7d7d; }
+        .regalo-info.ok { color: #2df2c1; }
+        .regalo-info.mal { color: #e74c3c; }
+        .regalo-buscar { display: flex; gap: 10px; }
+        .regalo-buscar .btn-estandar { width: auto; flex: none; padding: 0 18px; }
+        .regalo-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .regalo-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 12px; border-radius: 20px; background: rgba(45, 242, 193, 0.1); border: 1px solid #2df2c1; color: #fff; max-width: 100%; }
+        .regalo-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .regalo-chip button { background: none; border: none; color: #bdc3c7; cursor: pointer; padding: 2px 6px; border-radius: 50%; }
+        .regalo-chip button:hover { color: #e74c3c; }
+        .regalo-vacio { color: #7d7d7d; }
+        #regaloResultados li i { color: #2df2c1; }
+        #regaloResultado li { flex-direction: column; align-items: flex-start; gap: 4px; }
+
         @media (max-width: 900px) {
             .owner-grid { grid-template-columns: 1fr; }
         }
@@ -121,6 +143,8 @@
             .player-list-room li { flex-direction: column; text-align: center; gap: 12px; }
             .info-col { align-items: center; }
             .btn-revocar, .btn-boss { width: 100%; }
+            .regalo-buscar { flex-direction: column; }
+            .regalo-buscar .btn-estandar { width: 100%; padding: 12px; }
         }
     </style>
 </head>
@@ -149,11 +173,53 @@
             <div class="host-tabs owner-tabs" role="tablist">
                 <div class="h-tab active" id="tabVistaMando" role="tab" tabindex="0" onclick="switchVista('mando')"><i class="fa-solid fa-server"></i> Centro de mando</div>
                 <div class="h-tab" id="tabVistaAceptadas" role="tab" tabindex="0" onclick="switchVista('aceptadas')"><i class="fa-solid fa-user-check"></i> Postulaciones Aceptadas</div>
+                <div class="h-tab" id="tabVistaRegalos" role="tab" tabindex="0" onclick="switchVista('regalos')"><i class="fa-solid fa-gift"></i> Regalos del álbum</div>
             </div>
 
             <div class="box" id="vistaAceptadas" style="display: none;">
                 <h3><i class="fa-solid fa-user-check"></i> Postulaciones Aceptadas</h3>
                 <ul id="aceptadasUlList" class="player-list-room"></ul>
+            </div>
+
+            <!-- Regalos del álbum: sobres o cartas a las cuentas elegidas (POST /api/owner/album/regalo) -->
+            <div class="box" id="vistaRegalos" style="display: none;">
+                <h3><i class="fa-solid fa-gift"></i> Regalos del álbum</h3>
+                <div class="regalo-form">
+                    <div class="regalo-fila">
+                        <span class="regalo-label">¿Qué regalas?</span>
+                        <div class="regalo-opciones">
+                            <label class="th-option"><input type="radio" name="regaloTipo" value="sobres" checked> Sobres</label>
+                            <label class="th-option"><input type="radio" name="regaloTipo" value="carta"> Carta</label>
+                        </div>
+                    </div>
+                    <div class="regalo-fila" id="regaloModoCarta" hidden>
+                        <span class="regalo-label">¿Qué carta?</span>
+                        <div class="regalo-opciones">
+                            <label class="th-option"><input type="radio" name="regaloCarta" value="azar" checked> Al azar (cada cuenta recibe la suya, con las probabilidades de un sobre)</label>
+                            <label class="th-option"><input type="radio" name="regaloCarta" value="elegida"> Elegirla</label>
+                        </div>
+                    </div>
+                    <div class="regalo-fila" id="regaloElegirCarta" hidden>
+                        <input type="text" id="regaloCartaInput" class="owner-input" list="regaloCartas" maxlength="20" autocomplete="off" placeholder="ID de la carta: 42, E13, M6, A3, C21…">
+                        <datalist id="regaloCartas"></datalist>
+                        <small class="regalo-info" id="regaloCartaInfo">Escribe la ID o elígela de la lista.</small>
+                    </div>
+                    <div class="regalo-fila">
+                        <label class="regalo-label" for="regaloCantidad" id="regaloCantidadLabel">Sobres por cuenta</label>
+                        <input type="number" id="regaloCantidad" class="owner-input regalo-cantidad" min="1" max="20" value="1">
+                    </div>
+                    <div class="regalo-fila">
+                        <label class="regalo-label" for="regaloBuscar">Cuentas</label>
+                        <div class="regalo-buscar">
+                            <input type="text" id="regaloBuscar" class="owner-input" maxlength="300" autocomplete="off" placeholder="Nick, o una o varias IDs separadas por coma">
+                            <button class="btn-estandar btn-primary" id="btnRegaloAgregar" type="button"><i class="fa-solid fa-plus"></i> Agregar</button>
+                        </div>
+                        <ul id="regaloResultados" class="player-list-room interactive" hidden></ul>
+                        <div class="regalo-chips" id="regaloCuentas"></div>
+                    </div>
+                    <button class="btn-estandar btn-primary" id="btnRegaloEnviar" type="button"><i class="fa-solid fa-gift"></i> Enviar regalo</button>
+                    <ul id="regaloResultado" class="player-list-room" hidden></ul>
+                </div>
             </div>
 
             <div class="owner-grid" id="vistaMando">
@@ -554,8 +620,10 @@
         function switchVista(vista) {
             document.getElementById('tabVistaMando').classList.toggle('active', vista === 'mando');
             document.getElementById('tabVistaAceptadas').classList.toggle('active', vista === 'aceptadas');
+            document.getElementById('tabVistaRegalos').classList.toggle('active', vista === 'regalos');
             document.getElementById('vistaMando').style.display = vista === 'mando' ? '' : 'none';
             document.getElementById('vistaAceptadas').style.display = vista === 'aceptadas' ? '' : 'none';
+            document.getElementById('vistaRegalos').style.display = vista === 'regalos' ? '' : 'none';
             if (vista === 'aceptadas' && !aceptadasCargadas) cargarAceptadas();
         }
         document.querySelectorAll('.owner-tabs .h-tab, .lista-tabs .h-tab').forEach(t => t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } }));
@@ -593,6 +661,166 @@
                 ul.innerHTML = '<li style="justify-content: center; color:#cc2a2a;">Error de conexión con el servidor.</li>';
             }
         }
+
+        // ---------- Regalos del álbum ----------
+        // Todo lo que viene del servidor (nicks, nombres de cartas) va como texto
+        const API_REGALO = 'https://torobot-izu5.onrender.com';
+        const cuentasRegalo = new Map(); // numericId -> nick ('' si se agregó por ID)
+        let cartasRegalo = null, rarezasRegalo = {};
+        const tipoRegalo = () => document.querySelector('input[name="regaloTipo"]:checked').value;
+        const modoCarta = () => document.querySelector('input[name="regaloCarta"]:checked').value;
+        const nombreRz = r => rarezasRegalo[r] || r;
+        const filaTexto = (texto, color = '#7d7d7d') => {
+            const li = document.createElement('li');
+            li.style.justifyContent = 'center';
+            li.style.color = color;
+            li.textContent = texto;
+            return li;
+        };
+        const insignia = id => Object.assign(document.createElement('span'), { className: 'id-badge', textContent: `#${id}` });
+
+        // El catálogo del álbum (público) para elegir la carta
+        let cargandoCartas = null;
+        function cargarCartasRegalo() {
+            if (!cargandoCartas) cargandoCartas = fetch(`${API_REGALO}/api/album/catalogo`).then(r => r.json()).then(d => {
+                if (!d.success) throw new Error(d.message);
+                cartasRegalo = new Map(d.cartas.map(c => [c.id, c]));
+                rarezasRegalo = Object.fromEntries(d.rarezas.map(r => [r.id, r.nombre]));
+                document.getElementById('regaloCartas').replaceChildren(...d.cartas.map(c =>
+                    Object.assign(document.createElement('option'), { value: c.id, label: `${c.n} · ${c.s} · ${nombreRz(c.r)}` })));
+                revisarCartaRegalo();
+            }).catch(() => {
+                cargandoCartas = null;
+                document.getElementById('regaloCartaInfo').textContent = 'No se pudo cargar el catálogo del álbum.';
+            });
+            return cargandoCartas;
+        }
+        // La ID como la escribe el owner (#42, e13) -> la carta del catálogo
+        function revisarCartaRegalo() {
+            const info = document.getElementById('regaloCartaInfo');
+            const id = document.getElementById('regaloCartaInput').value.trim().replace(/^#/, '').toUpperCase();
+            const c = id && cartasRegalo ? cartasRegalo.get(id) : null;
+            info.className = `regalo-info${c ? ' ok' : id && cartasRegalo ? ' mal' : ''}`;
+            info.textContent = c ? `${c.id} · ${c.n} · ${c.s} · ${nombreRz(c.r)}`
+                : !id ? 'Escribe la ID o elígela de la lista.' : cartasRegalo ? 'Esa carta no está en el álbum.' : 'Cargando el catálogo…';
+            return c;
+        }
+        function pintarFormRegalo() {
+            const carta = tipoRegalo() === 'carta';
+            document.getElementById('regaloModoCarta').hidden = !carta;
+            document.getElementById('regaloElegirCarta').hidden = !carta || modoCarta() !== 'elegida';
+            document.getElementById('regaloCantidadLabel').textContent = carta ? 'Cartas por cuenta' : 'Sobres por cuenta';
+            if (carta) cargarCartasRegalo();
+        }
+        document.querySelectorAll('input[name="regaloTipo"], input[name="regaloCarta"]').forEach(r => r.addEventListener('change', pintarFormRegalo));
+        document.getElementById('regaloCartaInput').addEventListener('input', revisarCartaRegalo);
+
+        function pintarCuentasRegalo() {
+            const caja = document.getElementById('regaloCuentas');
+            if (!cuentasRegalo.size) return caja.replaceChildren(Object.assign(document.createElement('span'), { className: 'regalo-vacio', textContent: 'Todavía no agregas cuentas.' }));
+            caja.replaceChildren(...[...cuentasRegalo].map(([id, nick]) => {
+                const chip = document.createElement('span');
+                chip.className = 'regalo-chip';
+                const quitar = document.createElement('button');
+                quitar.type = 'button';
+                quitar.title = 'Quitar';
+                quitar.setAttribute('aria-label', `Quitar #${id}`);
+                quitar.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                quitar.addEventListener('click', () => { cuentasRegalo.delete(id); pintarCuentasRegalo(); });
+                chip.append(Object.assign(document.createElement('span'), { textContent: nick ? `#${id} ${nick}` : `#${id}` }), quitar);
+                return chip;
+            }));
+        }
+        // Una o varias IDs se agregan directo; un nick se busca y se elige de la lista
+        async function agregarCuentasRegalo() {
+            const input = document.getElementById('regaloBuscar'), ul = document.getElementById('regaloResultados');
+            const texto = input.value.trim();
+            if (!texto) return;
+            if (/^[#\d\s,;]+$/.test(texto)) {
+                texto.split(/\D+/).filter(Boolean).map(Number).filter(n => n > 0).forEach(n => { if (!cuentasRegalo.has(n)) cuentasRegalo.set(n, ''); });
+                input.value = '';
+                ul.hidden = true;
+                return pintarCuentasRegalo();
+            }
+            ul.hidden = false;
+            ul.replaceChildren(filaTexto('Buscando…'));
+            try {
+                const d = await fetch(`${API_REGALO}/api/admin/search-players?q=${encodeURIComponent(texto)}`).then(r => r.json());
+                if (!d.success) throw new Error();
+                if (!d.players.length) return ul.replaceChildren(filaTexto('No se encontraron jugadores.', '#cc2a2a'));
+                ul.replaceChildren(...d.players.map(p => {
+                    const li = document.createElement('li');
+                    const nombre = document.createElement('span');
+                    nombre.append(insignia(p.numericId), document.createTextNode(` ${p.name}`));
+                    li.append(nombre, Object.assign(document.createElement('i'), { className: 'fa-solid fa-plus' }));
+                    li.addEventListener('click', () => {
+                        cuentasRegalo.set(Number(p.numericId), String(p.name || ''));
+                        pintarCuentasRegalo();
+                        li.remove();
+                        if (!ul.children.length) ul.hidden = true;
+                    });
+                    return li;
+                }));
+            } catch (e) { ul.replaceChildren(filaTexto('Error de conexión.', '#cc2a2a')); }
+        }
+        document.getElementById('btnRegaloAgregar').addEventListener('click', agregarCuentasRegalo);
+        document.getElementById('regaloBuscar').addEventListener('keydown', e => { if (e.key === 'Enter') agregarCuentasRegalo(); });
+
+        async function enviarRegalo() {
+            const tipo = tipoRegalo(), cantidad = Number(document.getElementById('regaloCantidad').value);
+            if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 20) return showCustomAlert('Revisa la cantidad', 'La cantidad va de 1 a 20.');
+            if (!cuentasRegalo.size) return showCustomAlert('Faltan cuentas', 'Agrega al menos una cuenta.');
+            let carta = null;
+            if (tipo === 'carta') await cargarCartasRegalo();
+            if (tipo === 'carta' && modoCarta() === 'elegida') {
+                carta = revisarCartaRegalo();
+                if (!carta) return showCustomAlert('Revisa la carta', 'Elige una carta que esté en el álbum.');
+            }
+            const n = cuentasRegalo.size;
+            const que = tipo === 'sobres' ? `${cantidad} sobre${cantidad > 1 ? 's' : ''}`
+                : carta ? `${cantidad > 1 ? `${cantidad} copias de ` : ''}${carta.id} ${carta.n} (${nombreRz(carta.r)})`
+                : `${cantidad > 1 ? `${cantidad} cartas` : 'una carta'} al azar (cada cuenta recibe las suyas)`;
+            if (!(await showCustomConfirm('Enviar regalo', `¿Regalar ${que} a ${n} cuenta${n > 1 ? 's' : ''}?`, false))) return;
+            const btn = document.getElementById('btnRegaloEnviar');
+            btn.disabled = true;
+            try {
+                const res = await fetch(`${API_REGALO}/api/owner/album/regalo`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ numericId: loggedId, token, tipo, cantidad, cardId: carta ? carta.id : '', cuentas: [...cuentasRegalo.keys()] })
+                });
+                const d = await res.json();
+                if (!d.success) return showCustomAlert('No se pudo enviar', d.message || 'Inténtalo de nuevo.');
+                pintarResultadoRegalo(d, tipo, cantidad);
+                document.getElementById('regaloResultados').hidden = true;
+                cuentasRegalo.clear();
+                pintarCuentasRegalo();
+                showCustomAlert('Regalo enviado', `Le llegó a ${d.enviados.length} cuenta${d.enviados.length === 1 ? '' : 's'}.`, true);
+            } catch (e) {
+                showCustomAlert('Error de Red', 'Fallo al conectar.');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+        document.getElementById('btnRegaloEnviar').addEventListener('click', enviarRegalo);
+
+        function pintarResultadoRegalo(d, tipo, cantidad) {
+            const ul = document.getElementById('regaloResultado');
+            const filas = d.enviados.map(e => {
+                const li = document.createElement('li');
+                const cab = document.createElement('span');
+                cab.append(insignia(e.numericId), document.createTextNode(` ${e.nombre || ''}`));
+                const detalle = tipo === 'sobres' ? `${cantidad} sobre${cantidad > 1 ? 's' : ''}`
+                    : [...(e.cartas || []).reduce((m, c) => m.set(c.cardId, { c, n: ((m.get(c.cardId) || {}).n || 0) + 1 }), new Map()).values()]
+                        .map(({ c, n }) => `${n > 1 ? `${n} × ` : ''}${c.cardId} ${c.nombre} (${nombreRz(c.rareza)})`).join(', ');
+                li.append(cab, Object.assign(document.createElement('span'), { className: 'discord-tag', textContent: `Recibió: ${detalle}` }));
+                return li;
+            });
+            if (d.noExisten && d.noExisten.length) filas.push(filaTexto(`No existen: ${d.noExisten.map(id => `#${id}`).join(', ')}`, '#cc2a2a'));
+            if (d.fallidos && d.fallidos.length) filas.push(filaTexto(`No se pudo regalar a: ${d.fallidos.map(id => `#${id}`).join(', ')} (inténtalo de nuevo)`, '#cc2a2a'));
+            ul.replaceChildren(...filas);
+            ul.hidden = false;
+        }
+        pintarCuentasRegalo();
 
         function cerrarModalOwner() { document.getElementById('ownerPlayerModal').style.display = 'none'; }
         function cerrarModalOwnerClickFuera(e) { if (e.target.id === 'ownerPlayerModal') cerrarModalOwner(); }

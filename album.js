@@ -29,16 +29,20 @@
         estado: null, tienda: null, desfase: 0, vista: 'album', pagina: 0, paginas: [], paginaDe: new Map(),
         filtro: 'pegar', mostrar: 48, cant: 1, girando: false, abriendo: false, tpl: null
     };
-    // Mitad de un mapa (m: 'i' izquierda y 'd' derecha, o 'a' arriba y 'b' abajo): en el álbum van juntas. Cromática: jugada de
+    // Mapa (m): mitad 'i' izquierda y 'd' derecha, o 'a' arriba y 'b' abajo (en el álbum van juntas); una sola carta 'h' acostada o
+    // 'v' parada; o un cuarto de un mapa en 2×2 ('ai', 'ad', 'bi', 'bd'). Cromática: jugada de
     // ToroMatch en video, id C<número>. Premio: carta de un premio de un jugador, id A<número> (n = nick, s = premio); la del Torero
     // lleva video (v) en vez de su foto. ToroMundial: M<número>, p = su lugar en la página. Sticker del Discord: CS<número>, st = imagen
-    const esMapa = c => !!c.e && ['i', 'd', 'a', 'b'].includes(c.m);
+    const CUARTOS = ['ai', 'ad', 'bi', 'bd'];
+    const esMapa = c => !!c.e && ['i', 'd', 'a', 'b', 'h', 'v', ...CUARTOS].includes(c.m);
     const esCromatica = c => /^C\d+$/.test(c.id);
     const esPremio = c => /^A\d+$/.test(c.id);
     const esToroMundial = c => /^M\d+$/.test(c.id);
     const esSticker = c => /^CS\d+$/.test(c.id);
     const conVideo = c => !!c.v || esCromatica(c);
     const MAPAS_POR_PAGINA = 3;
+    // Ancho de un mapa de una sola carta en su fila, en cartas: la acostada mide lo mismo de alto que una parada (.mapa-sueltas)
+    const ANCHO_SUELTA = { h: 1.7133, v: 1 };
 
     // ---------- Servidor ----------
     async function pedir(ruta, cuerpo) {
@@ -166,17 +170,28 @@
         for (let i = 0; i < t.length; i++) if (t[i] === ' ' && (mejor < 0 || Math.abs(i - medio) < Math.abs(mejor - medio))) mejor = i;
         return mejor < 0 ? [t, ''] : [t.slice(0, mejor), t.slice(mejor + 1)];
     }
-    // NOMBRE_1 y NOMBRE_2: nick y rol (un nick largo con espacios ocupa las dos líneas); especiales: título y subtítulo
+    // NOMBRE_1 y NOMBRE_2: nick y rol (un nick largo con espacios ocupa las dos líneas); especiales: título y subtítulo.
+    // El tercero dice si la segunda línea es el rol o el subtítulo (va más chica, en Anton)
     function lineasCarta(c, rolOrigen) {
-        if (c.e) return [c.n || '', c.s || ''];
+        if (c.e) return [c.n || '', c.s || '', true];
         const nick = c.n || `#${c.id}`;
-        if ([...nick].length > 14 && nick.includes(' ')) return partir(nick);
-        return [nick, rolOrigen || c.s || ''];
+        if ([...nick].length > 14 && nick.includes(' ')) return [...partir(nick), false];
+        return [nick, rolOrigen || c.s || '', true];
     }
     function ponerTexto(t, texto, base) {
         t.textContent = texto;
         const n = [...texto].length;
         t.setAttribute('font-size', n > 12 ? Math.max(8, base * 12 / n).toFixed(1) : String(base));
+    }
+    // Rol o subtítulo bajo el nick: en Anton y más chico, para que no compita con el nick ni se salga del marco
+    function ponerSubtitulo(t, texto) {
+        t.textContent = texto;
+        const n = [...texto].length;
+        t.setAttribute('font-family', 'Anton,Oswald,sans-serif');
+        t.setAttribute('font-size', n > 16 ? Math.max(6, 9 * 16 / n).toFixed(1) : '9');
+        t.setAttribute('letter-spacing', '.5');
+        t.setAttribute('y', '123.4');
+        t.setAttribute('fill-opacity', '.85');
     }
     // Camiseta de una especial (k: lo mismo que /colors de HaxBall); se dibuja con svgAvatarHaxball de diseñador_bola.js
     const HEX = /^[0-9A-Fa-f]{6}$/;
@@ -191,46 +206,54 @@
         return { src: FALLBACK, contener: true };
     }
 
-    // Mitad de un mapa (o de un banner partido a lo alto): el dibujo llena la carta y el marco va solo por los lados de afuera, así
-    // las dos juntas se ven como uno solo, sin corte. El SVG mide lo que dos cartas: cada mitad muestra su parte
+    // Mitad de un mapa (o de un banner partido a lo alto) o un cuarto de uno en 2×2: el dibujo llena la carta y el marco va solo por
+    // los lados de afuera, así las piezas juntas se ven como uno solo, sin corte. El SVG mide lo que las piezas juntas: cada una
+    // muestra su parte. Un mapa de una sola carta lleva el marco entero ('h': la carta va acostada)
     let numClipMapa = 0;
-    const NOMBRE_MITAD = { i: 'mitad izquierda', d: 'mitad derecha', a: 'mitad superior', b: 'mitad inferior' };
+    const NOMBRE_MITAD = { i: 'mitad izquierda', d: 'mitad derecha', a: 'mitad superior', b: 'mitad inferior', h: 'carta acostada', v: 'carta entera',
+        ai: 'cuarto de arriba a la izquierda', ad: 'cuarto de arriba a la derecha', bi: 'cuarto de abajo a la izquierda', bd: 'cuarto de abajo a la derecha' };
     function crearCartaMapa(c, rz) {
-        const W = 120.768, H = 158.075, R = 7, B = 2.4, lado = c.m, alto = lado === 'a' || lado === 'b', S = n => n.toFixed(2);
+        const W = 120.768, H = 158.075, R = 7, B = 2.4, X = 12, lado = c.m, S = n => n.toFixed(2);
+        const [cw, ch] = lado === 'h' ? [H, W] : [W, H];
         const el = (tag, attrs, texto) => {
             const e = document.createElementNS(NS, tag);
             for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
             if (texto != null) e.textContent = texto;
             return e;
         };
-        const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'carta-svg', role: 'img', 'aria-label': `${c.id} ${c.n} ${c.s} (${NOMBRE_MITAD[lado]}) · ${nombreRz(rz)}` });
-        // Forma y marco: un rectángulo redondeado que sigue de largo por el lado del corte (fuera de la carta), así ese lado queda
-        // recto y sin marco
-        const X = 12;
-        const [fx, fy, fw, fh] = { i: [0, 0, W + X, H], d: [-X, 0, W + X, H], a: [0, 0, W, H + X], b: [0, -X, W, H + X] }[lado];
+        const svg = el('svg', { viewBox: `0 0 ${cw} ${ch}`, class: 'carta-svg', role: 'img', 'aria-label': `${c.id} ${c.n} ${c.s} (${NOMBRE_MITAD[lado]}) · ${nombreRz(rz)}` });
+        // Dónde va la pieza en el mapa entero: en la columna de la derecha, en la fila de abajo, y si el mapa tiene dos columnas o dos filas
+        const derecha = ['d', 'ad', 'bd'].includes(lado), abajo = ['b', 'bi', 'bd'].includes(lado);
+        const dosCol = ['i', 'd', ...CUARTOS].includes(lado), dosFil = ['a', 'b', ...CUARTOS].includes(lado);
+        // Forma y marco: un rectángulo redondeado que sigue de largo por los lados del corte (fuera de la carta), así esos lados
+        // quedan rectos y sin marco
+        const iz = dosCol && derecha, de = dosCol && !derecha, ar = dosFil && abajo, ab = dosFil && !abajo;
+        const [fx, fy, fw, fh] = [iz ? -X : 0, ar ? -X : 0, cw + (iz || de ? X : 0), ch + (ar || ab ? X : 0)];
         const id = `alb-mapa-${++numClipMapa}`;
         const clip = el('clipPath', { id });
         clip.appendChild(el('rect', { x: fx, y: fy, width: S(fw), height: S(fh), rx: R }));
-        // Todo se recorta al borde de la carta (.carta-svg deja ver lo de afuera): lo que sigue de largo no pisa a la otra mitad
+        // Todo se recorta al borde de la carta (.carta-svg deja ver lo de afuera): lo que sigue de largo no pisa a la otra pieza
         const borde = el('clipPath', { id: `${id}-c` });
-        borde.appendChild(el('rect', { width: W, height: H }));
+        borde.appendChild(el('rect', { width: cw, height: ch }));
         const carta = el('g', { 'clip-path': `url(#${id}-c)` });
         const dentro = el('g', { 'clip-path': `url(#${id})` });
         const { src } = imagenCentro(c);
-        const img = el('image', { x: lado === 'd' ? S(-W) : 0, y: lado === 'b' ? S(-H) : 0, width: S(alto ? W : 2 * W), height: S(alto ? 2 * H : H), preserveAspectRatio: 'none' });
+        const img = el('image', { x: derecha ? S(-W) : 0, y: abajo ? S(-H) : 0, width: S(dosCol ? 2 * W : cw), height: S(dosFil ? 2 * H : ch), preserveAspectRatio: 'none' });
         img.addEventListener('error', () => img.remove());
         img.setAttribute('href', src);
-        dentro.append(el('rect', { width: W, height: H, fill: '#1b2427' }), img);
-        const banda = () => dentro.appendChild(el('rect', { y: S(H - 24), width: W, height: 24, fill: 'rgba(0,0,0,.5)' }));
-        const lineas = (x, ancla, l1, l2) => dentro.append(
-            el('text', { x: S(x), y: S(H - 13), 'text-anchor': ancla, 'font-family': 'Oswald,sans-serif', 'font-size': '9.5', fill: '#fff', 'letter-spacing': '.6' }, l1),
-            el('text', { x: S(x), y: S(H - 5), 'text-anchor': ancla, 'font-family': 'Oswald,sans-serif', 'font-size': '5.6', fill: colorRz(rz), 'letter-spacing': '.8' }, l2));
-        // Abajo, junto al corte: el nombre en la izquierda y el tipo en la derecha (juntas se leen seguidas). A lo alto, abajo de todo
-        if (lado === 'i') { banda(); lineas(W - 6, 'end', c.n, '◀ MITAD IZQUIERDA'); }
-        if (lado === 'd') { banda(); lineas(6, 'start', c.s, 'MITAD DERECHA ▶'); }
-        if (lado === 'b') { banda(); lineas(W - 6, 'end', c.n, c.s); }
-        const m = B / 2;
-        const [numX, numY] = { i: [5, 4], d: [W - 5 - 24, 4], a: [5, 4], b: [5, H - 24 - 15] }[lado];
+        dentro.append(el('rect', { width: cw, height: ch, fill: '#1b2427' }), img);
+        // Abajo, junto al corte: el nombre en la izquierda y el tipo en la derecha (juntas se leen seguidas). A lo alto y en 2×2, abajo
+        // de todo; en una sola carta, al centro
+        const texto = { i: ['end', c.n, '◀ MITAD IZQUIERDA'], d: ['start', c.s, 'MITAD DERECHA ▶'], b: ['end', c.n, c.s], h: ['middle', c.n, c.s],
+            v: ['middle', c.n, c.s], bi: ['end', c.n, '◀ CUARTO 3 DE 4'], bd: ['start', c.s, 'CUARTO 4 DE 4 ▶'] }[lado];
+        if (texto) {
+            const [ancla, l1, l2] = texto, x = ancla === 'end' ? cw - 6 : ancla === 'start' ? 6 : cw / 2;
+            dentro.append(el('rect', { y: S(ch - 24), width: cw, height: 24, fill: 'rgba(0,0,0,.5)' }),
+                el('text', { x: S(x), y: S(ch - 13), 'text-anchor': ancla, 'font-family': 'Oswald,sans-serif', 'font-size': '9.5', fill: '#fff', 'letter-spacing': '.6' }, l1),
+                el('text', { x: S(x), y: S(ch - 5), 'text-anchor': ancla, 'font-family': 'Oswald,sans-serif', 'font-size': '5.6', fill: colorRz(rz), 'letter-spacing': '.8' }, l2));
+        }
+        // El número, en la esquina de afuera
+        const m = B / 2, numX = derecha ? cw - 5 - 24 : 5, numY = abajo ? ch - 24 - 15 : 4;
         carta.append(dentro,
             el('rect', { x: S(fx + m), y: S(fy + m), width: S(fw - B), height: S(fh - B), rx: S(R - m), fill: 'none', stroke: colorRz(rz), 'stroke-width': B }),
             el('rect', { x: S(numX), y: S(numY), width: 24, height: 11, rx: 3, fill: 'rgba(0,0,0,.6)', stroke: colorRz(rz), 'stroke-width': '.6' }),
@@ -250,9 +273,10 @@
         const numero = c.id;
         const tamNum = numero.length <= 2 ? 18 : numero.length === 3 ? 16 : numero.length === 4 ? 13.5 : 11;
         svg.querySelectorAll('[data-c=numero]').forEach(t => { t.textContent = numero; t.setAttribute('font-size', tamNum); });
-        const [l1, l2] = lineasCarta(c, rolOrigen);
+        const [l1, l2, sub] = lineasCarta(c, rolOrigen);
         ponerTexto($('[data-c=nombre1]', svg), l1, 17);
-        ponerTexto($('[data-c=nombre2]', svg), l2, 17);
+        if (sub) ponerSubtitulo($('[data-c=nombre2]', svg), l2);
+        else ponerTexto($('[data-c=nombre2]', svg), l2, 17);
 
         const g = $('[data-c=centro]', svg);
         const fondo = document.createElementNS(NS, 'circle');
@@ -548,17 +572,30 @@
             grupos.get(g).push(c);
         }
         for (const [g, lista] of grupos) agregar(lista, 'especiales', TITULO_GRUPO[g]);
-        // Mapas: cada uno con sus dos mitades juntas (izquierda y la derecha que la sigue), uno por fila
-        const pares = [];
+        // Mapas: los de dos mitades juntas (izquierda y la derecha que la sigue), uno por fila; los de una sola carta, de a varios en
+        // una fila si caben; los de 2×2, sus cuatro cuartos en dos filas. Hasta MAPAS_POR_PAGINA filas por página
+        const filas = [];
         est.especiales.filter(esMapa).forEach(c => {
-            const ultimo = pares[pares.length - 1];
-            if (c.m === 'd' && ultimo && ultimo.length === 1 && ultimo[0].m === 'i') ultimo.push(c);
-            else pares.push([c]);
+            const tipo = CUARTOS.includes(c.m) ? 'cuadro' : ANCHO_SUELTA[c.m] ? 'sueltas' : 'par';
+            const ultima = filas[filas.length - 1], cartas = ultima && ultima.tipo === tipo ? ultima.cartas : null;
+            const cabe = cartas && (tipo === 'cuadro' ? cartas.length < 4 : tipo === 'sueltas'
+                ? cartas.reduce((t, x) => t + ANCHO_SUELTA[x.m], ANCHO_SUELTA[c.m]) <= 3 : c.m === 'd' && cartas.length === 1 && cartas[0].m === 'i');
+            if (cabe) cartas.push(c);
+            else filas.push({ tipo, cartas: [c] });
         });
-        for (let i = 0; i < pares.length; i += MAPAS_POR_PAGINA) {
-            const filas = pares.slice(i, i + MAPAS_POR_PAGINA);
-            poner({ tipo: 'map', seccion: 'especiales', titulo: 'MAPAS', cartas: filas.flat(), filas }, filas.flat());
+        let hoja = [], alto = 0;
+        const cerrarHoja = () => {
+            const cartas = hoja.flatMap(f => f.cartas);
+            if (cartas.length) poner({ tipo: 'map', seccion: 'especiales', titulo: 'MAPAS', cartas, filas: hoja }, cartas);
+            hoja = []; alto = 0;
+        };
+        for (const f of filas) {
+            const h = f.tipo === 'cuadro' ? 2 : 1;
+            if (alto + h > MAPAS_POR_PAGINA) cerrarHoja();
+            hoja.push(f);
+            alto += h;
         }
+        cerrarHoja();
         agregar(est.jugadores, 'jugadores', 'JUGADORES');
         const pag1 = est.toromundial.filter(c => LUGARES_PAG1.includes(c.p)), pag2 = est.toromundial.filter(c => !LUGARES_PAG1.includes(c.p));
         if (pag1.length) poner({ tipo: 'tm1', seccion: 'toromundial', titulo: 'TOROMUNDIAL', cartas: pag1 }, pag1);
@@ -590,8 +627,8 @@
         if (p.tipo === 'map') {
             const grid = crear('div', 'pagina-mapas');
             for (const fila of p.filas) {
-                const par = crear('div', 'mapa-par par');
-                fila.forEach(c => par.appendChild(renderHueco(c)));
+                const par = crear('div', { par: 'mapa-par par', cuadro: 'mapa-cuadro par', sueltas: 'mapa-sueltas' }[fila.tipo]);
+                fila.cartas.forEach(c => par.appendChild(renderHueco(c)));
                 grid.appendChild(par);
             }
             return grid;
@@ -1148,7 +1185,9 @@
         pintarDatos();
         pintarSobres();
         sonido.brillo('mitica');
-        aviso(`🎁 ¡Código canjeado! Recibiste ${d.recibidos === 1 ? 'un sobre' : `${fmt(d.recibidos)} sobres`}.`, 'ok');
+        // El nombre de un equipo da la figurita de su escudo en vez de sobres
+        if (d.figurita) aviso(`🛡️ ¡Recibiste la figurita del escudo de ${d.figurita.nombre} (${d.figurita.cardId})! Pégala en el álbum.`, 'ok');
+        else aviso(`🎁 ¡Código canjeado! Recibiste ${d.recibidos === 1 ? 'un sobre' : `${fmt(d.recibidos)} sobres`}.`, 'ok');
     }
 
     function pintarSobres() {
