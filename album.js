@@ -32,11 +32,13 @@
     // Mapa (m): mitad 'i' izquierda y 'd' derecha, o 'a' arriba y 'b' abajo (en el álbum van juntas); una sola carta 'h' acostada o
     // 'v' parada; o un cuarto de un mapa en 2×2 ('ai', 'ad', 'bi', 'bd'). Cromática: jugada de
     // ToroMatch en video, id C<número>. Premio: carta de un premio de un jugador, id A<número> (n = nick, s = premio); la del Torero
-    // lleva video (v) en vez de su foto. ToroMundial: M<número>, p = su lugar en la página. Sticker del Discord: CS<número>, st = imagen
+    // lleva video (v) en vez de su foto. Trofeo de un premio: AP<número>, una carta parada con la foto entera (m = 'v'), pegada a sus
+    // ganadores. ToroMundial: M<número>, p = su lugar en la página. Sticker del Discord: CS<número>, st = imagen
     const CUARTOS = ['ai', 'ad', 'bi', 'bd'];
     const esMapa = c => !!c.e && ['i', 'd', 'a', 'b', 'h', 'v', ...CUARTOS].includes(c.m);
     const esCromatica = c => /^C\d+$/.test(c.id);
-    const esPremio = c => /^A\d+$/.test(c.id);
+    const esPremio = c => /^AP?\d+$/.test(c.id);
+    const esTrofeo = c => /^AP\d+$/.test(c.id);
     const esToroMundial = c => /^M\d+$/.test(c.id);
     const esSticker = c => /^CS\d+$/.test(c.id);
     const conVideo = c => !!c.v || esCromatica(c);
@@ -159,8 +161,8 @@
     // Una figurita que ya no está en el catálogo (jugador sin Discord, especial retirada, jugada borrada, premio perdido o sticker
     // borrado): se muestra con lo que guardó
     const cartaFantasma = f => {
-        const tipo = (/^(CS|[ECAM])(?=\d)/.exec(f.cardId) || [])[1] || '';
-        return { id: f.cardId, e: tipo ? 1 : 0, n: { E: 'ESPECIAL', C: 'CROMÁTICA', A: 'PREMIO', M: 'TOROMUNDIAL', CS: 'STICKER' }[tipo] || `#${f.cardId}`, s: f.rolOrigen || '', r: f.rareza, fantasma: true };
+        const tipo = (/^(CS|AP|[ECAM])(?=\d)/.exec(f.cardId) || [])[1] || '';
+        return { id: f.cardId, e: tipo ? 1 : 0, n: { E: 'ESPECIAL', C: 'CROMÁTICA', A: 'PREMIO', AP: 'TROFEO', M: 'TOROMUNDIAL', CS: 'STICKER' }[tipo] || `#${f.cardId}`, s: f.rolOrigen || '', r: f.rareza, fantasma: true };
     };
     const cartaDe = f => est.porId.get(f.cardId) || cartaFantasma(f);
 
@@ -246,7 +248,7 @@
         // de todo; en una sola carta, al centro
         const texto = { i: ['end', c.n, '◀ MITAD IZQUIERDA'], d: ['start', c.s, 'MITAD DERECHA ▶'], b: ['end', c.n, c.s], h: ['middle', c.n, c.s],
             v: ['middle', c.n, c.s], bi: ['end', c.n, '◀ CUARTO 3 DE 4'], bd: ['start', c.s, 'CUARTO 4 DE 4 ▶'] }[lado];
-        if (texto) {
+        if (texto && !esTrofeo(c)) { // el trofeo ya trae su nombre en la placa
             const [ancla, l1, l2] = texto, x = ancla === 'end' ? cw - 6 : ancla === 'start' ? 6 : cw / 2;
             dentro.append(el('rect', { y: S(ch - 24), width: cw, height: 24, fill: 'rgba(0,0,0,.5)' }),
                 el('text', { x: S(x), y: S(ch - 13), 'text-anchor': ancla, 'font-family': 'Oswald,sans-serif', 'font-size': '9.5', fill: '#fff', 'letter-spacing': '.6' }, l1),
@@ -565,7 +567,18 @@
                 poner({ tipo: 'grid', seccion, titulo, cartas }, cartas);
             }
         };
-        agregar(est.premios, 'premios', 'PREMIOS');
+        // Premios: cada trofeo pegado a sus ganadores en una fila (hasta 3 cartas; los que no caben siguen en la fila de abajo), hasta
+        // MAPAS_POR_PAGINA filas por página
+        const filasPremio = [];
+        for (const c of est.premios) {
+            const ultima = filasPremio[filasPremio.length - 1];
+            if (!ultima || esTrofeo(c) || ultima.cartas.length >= 3) filasPremio.push({ cartas: [c] });
+            else ultima.cartas.push(c);
+        }
+        for (let i = 0; i < filasPremio.length; i += MAPAS_POR_PAGINA) {
+            const filas = filasPremio.slice(i, i + MAPAS_POR_PAGINA), cartas = filas.flatMap(f => f.cartas);
+            poner({ tipo: 'premios', seccion: 'premios', titulo: 'PREMIOS', cartas, filas, desde: i }, cartas);
+        }
         const grupos = new Map();
         for (const c of est.especiales.filter(c => !esMapa(c))) {
             const g = TITULO_GRUPO[c.g] ? c.g : 'especiales';
@@ -624,7 +637,22 @@
     // delanteros, y el capitán en la esquina
     const LUGARES_7 = { gk: [[50, 87.5]], def: [[26, 62.5], [74, 62.5]], med: [[38, 37.5], [62, 37.5]], del: [[26, 12.5], [74, 12.5]], cap: [[12, 87.5]] };
 
+    // Filas de premios sin una grilla fija: cada una cae a un lado distinto, un poco girada (siempre igual para la misma fila), y el
+    // trofeo va del lado de afuera
+    const LADO_PREMIO = ['izq', 'der', 'centro'], GIRO_PREMIO = [-2.2, 1.6, -1, 2, -1.4, 1.1, -1.8];
     function cuerpoPagina(p) {
+        if (p.tipo === 'premios') {
+            const grid = crear('div', 'pagina-mapas pagina-premios');
+            p.filas.forEach((fila, k) => {
+                const n = p.desde + k, lado = LADO_PREMIO[n % 3];
+                const w = crear('div', `par premio-fila premio-${lado}`);
+                w.style.setProperty('--n', fila.cartas.length);
+                w.style.setProperty('--giro', `${GIRO_PREMIO[n % GIRO_PREMIO.length]}deg`);
+                (lado === 'der' ? [...fila.cartas].reverse() : fila.cartas).forEach(c => w.appendChild(renderHueco(c)));
+                grid.appendChild(w);
+            });
+            return grid;
+        }
         if (p.tipo === 'map') {
             const grid = crear('div', 'pagina-mapas');
             for (const fila of p.filas) {

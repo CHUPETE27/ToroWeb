@@ -168,6 +168,10 @@
         .pagina-mapas { display: flex; flex-direction: column; gap: var(--gap); }
         .mapa-par, .mapa-cuadro { grid-template-columns: 1fr 1fr; width: calc((100% - 2 * var(--gap)) * 2 / 3); margin: 0 auto; }
         /* Mapas de una sola carta: juntos en la fila; la acostada mide lo mismo de alto que una parada (ANCHO_SUELTA en album.js) */
+        /* Premios: el trofeo pegado a sus ganadores, cada fila a un lado y un poco girada (album.js, cuerpoPagina) */
+        .pagina-premios { justify-content: space-around; }
+        .premio-fila { grid-template-columns: repeat(var(--n), 1fr); width: calc((100% - 2 * var(--gap)) * var(--n) / 3); transform: rotate(var(--giro)); }
+        .premio-izq { margin-right: auto; } .premio-der { margin-left: auto; } .premio-centro { margin: 0 auto; }
         .mapa-sueltas { display: flex; justify-content: center; align-items: center; gap: var(--gap); }
         .mapa-sueltas .hueco { flex: none; width: calc((100% - 2 * var(--gap)) / 3); }
         .mapa-sueltas .hueco.mapa-h { width: calc((100% - 2 * var(--gap)) / 3 * 1.7133); }
