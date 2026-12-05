@@ -64,6 +64,7 @@
         .alb-progreso { background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.05); border-radius: 8px; padding: 10px 12px; }
         .alb-progreso-txt { display: flex; justify-content: space-between; font-size: .85rem; color: var(--text-soft); margin-bottom: 7px; }
         .alb-progreso-txt b { color: #fff; font-family: Oswald, sans-serif; }
+        .alb-volver { width: 100%; margin: 0; padding: 10px; font-size: .95rem; }
         .alb-barra { height: 8px; border-radius: 8px; background: #222; overflow: hidden; }
         .alb-barra span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--mint)); transition: width .6s; }
 
@@ -405,7 +406,7 @@
             .alb-nav button { justify-content: center; padding: 10px 6px; gap: 6px; font-size: .85rem; }
             .alb-nav .burbuja { margin-left: 0; }
             .alb-datos { grid-template-columns: 1fr 1fr; margin-top: 10px; gap: 8px; }
-            .alb-progreso, .alb-sonido { grid-column: 1 / -1; }
+            .alb-progreso, .alb-sonido, .alb-volver { grid-column: 1 / -1; }
             .libro-pag { margin-left: 0; }
             .sobres-wrap, .regalos-grid { grid-template-columns: minmax(0, 1fr); }
             .capa-caja { flex-direction: column; text-align: center; padding: 22px 16px; max-height: calc(100vh - 40px); overflow-y: auto; }
@@ -464,6 +465,7 @@
                         <div class="alb-progreso-txt"><span>Progreso</span><b id="datoProgreso">0 / 0</b></div>
                         <div class="alb-barra"><span id="barraProgreso"></span></div>
                     </div>
+                    <a href="perfil.html" class="btn-estandar btn-secundario alb-volver"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver</a>
                 </div>
             </aside>
 
@@ -562,7 +564,7 @@
                         <div class="sobre cromatico"><div class="foil"></div><img src="logo_torohax.png" alt=""><b>SOBRE</b><small>3 CROMÁTICAS</small></div>
                         <div class="cromatico-info">
                             <div class="num" id="numCromaticos">0</div>
-                            <p>Trae 3 figuritas cromáticas. No se compra: se gana en los <a href="desafio.html">desafíos de El Toro</a>.</p>
+                            <p>Trae 3 figuritas cromáticas. No se compra: se gana en los <a href="desafio.html">desafíos de El Toro</a> y los VIP reciben uno cada domingo.</p>
                             <button class="btn-alb lleno" id="btnAbrirCromatico"><i class="fa-solid fa-wand-magic-sparkles"></i> Abrir sobre cromático</button>
                         </div>
                     </div>

@@ -385,8 +385,8 @@
     const disponibles = f => f.cantidad - (pegadaDe(f.cardId) === f.key ? 1 : 0);
     const esExclusiva = f => { const c = est.porId.get(f.cardId); return !c || c.r !== f.rareza; };
     const repetidas = f => (pegadaDe(f.cardId) ? disponibles(f) : f.cantidad - 1);
-    // Sobre de bienvenida o del domingo por reclamar (regalos no viene con un backend anterior)
-    const hayRegalo = () => { const g = est.estado.regalos; return !!g && (g.inicial || g.domingo); };
+    // Sobre de bienvenida, del domingo o de los VIP por reclamar (regalos no viene con un backend anterior)
+    const hayRegalo = () => { const g = est.estado.regalos; return !!g && !!(g.inicial || g.domingo || g.vip || g.vipCromatico); };
     // Espacios vacíos del álbum que ya puedes llenar (en el orden del álbum)
     const porPegar = () => est.cat.cartas.filter(c => !pegadaDe(c.id) && variantes(c.id).length);
     const ordenFigu = (a, b) => (est.orden.has(a.cardId) ? est.orden.get(a.cardId) : 1e9) - (est.orden.has(b.cardId) ? est.orden.get(b.cardId) : 1e9)
@@ -1140,17 +1140,23 @@
         if (g.inicial) fila('fa-gift', 'Sobre de bienvenida', 'Tu primer sobre es gratis.', 'inicial');
         if (g.domingo) fila('fa-calendar-day', 'Sobre del domingo', 'Desaparece en ', 'domingo').appendChild(crear('b', 'regalo-reloj', '--:--:--'));
         else fila('fa-calendar-day', 'Sobre del domingo', g.esDomingo ? 'Ya reclamaste el de hoy. Vuelve el próximo domingo.' : 'Cada domingo hay uno gratis. Reclámalo ese mismo día o se pierde.');
+        // VIP: uno al día y uno cromático los domingos (esVip no viene con un backend anterior: no se muestra nada)
+        if (g.esVip === true) {
+            if (g.vip) fila('fa-crown', 'Sobre VIP de hoy', 'Desaparece en ', 'vip').appendChild(crear('b', 'regalo-reloj', '--:--:--'));
+            else fila('fa-crown', 'Sobre VIP de hoy', 'Ya reclamaste el de hoy. Mañana hay otro.');
+            if (g.vipCromatico) fila('fa-wand-magic-sparkles', 'Sobre cromático VIP', 'Desaparece en ', 'vipCromatico').appendChild(crear('b', 'regalo-reloj', '--:--:--'));
+            else fila('fa-wand-magic-sparkles', 'Sobre cromático VIP', g.esDomingo ? 'Ya reclamaste el de hoy. Vuelve el próximo domingo.' : 'Cada domingo hay uno para los VIP.');
+        } else if (g.esVip === false) fila('fa-crown', 'Sobres VIP', 'Los VIP reciben un sobre gratis cada día y uno cromático cada domingo.');
         tictacRegalo();
     }
 
-    // Cuenta regresiva del sobre del domingo; al terminar el día se pierde y se vuelve a pedir el estado
+    // Cuenta regresiva de los sobres del día (domingo y VIP); al terminar el día se pierden y se vuelve a pedir el estado
     let recargandoRegalos = false;
     function tictacRegalo() {
         const g = est.estado && est.estado.regalos;
-        if (!g || !g.domingo) return;
+        if (!g || !(g.domingo || g.vip || g.vipCromatico)) return;
         const resta = new Date(g.expira).getTime() - (Date.now() + est.desfase);
-        const reloj = $('#listaRegalos .regalo-reloj');
-        if (reloj) reloj.textContent = hhmmss(resta);
+        document.querySelectorAll('#listaRegalos .regalo-reloj').forEach(r => { r.textContent = hhmmss(resta); });
         if (resta > 0 || recargandoRegalos) return;
         recargandoRegalos = true;
         setTimeout(async () => {
@@ -1168,7 +1174,7 @@
         pintarDatos();
         pintarSobres();
         sonido.brillo('epica');
-        aviso('🎁 ¡Sobre gratis! Ya lo puedes abrir.', 'ok');
+        aviso(tipo === 'vipCromatico' ? '🌈 ¡Sobre cromático gratis! Ya lo puedes abrir.' : '🎁 ¡Sobre gratis! Ya lo puedes abrir.', 'ok');
     }
 
     // El código no se guarda en ninguna parte: se manda y el backend lo revisa
