@@ -181,6 +181,8 @@
         .btn-album { color: #ff8c1a; border: 1px solid #ff8c1a; }
         .btn-album:hover { background: rgba(255, 140, 26, 0.2); box-shadow: 0 0 10px rgba(255, 140, 26, 0.3); }
         .btn-guardar:hover { background: rgba(45, 242, 193, 0.2); box-shadow: 0 0 10px rgba(45, 242, 193, 0.3); }
+        .btn-desafio { color: var(--red-light); border: 1px solid var(--red-light); }
+        .btn-desafio:hover { background: rgba(var(--red-rgb), 0.2); box-shadow: 0 0 10px rgba(var(--red-rgb), 0.35); }
 
         .rank-info-list { list-style: none; padding: 0; margin: 20px 0; text-align: left; background: rgba(0,0,0,0.3); border-radius: 10px; padding: 15px; border: 1px solid #333;}
         .rank-info-list li { margin-bottom: 8px; font-size: 1.05rem; display: flex; justify-content: space-between; border-bottom: 1px solid #444; padding-bottom: 5px;}
@@ -250,9 +252,14 @@
                         <i class="fa-solid fa-book-open"></i> Álbum
                     </button>
                 </div>
-                <button onclick="descargarStats()" id="btnDownloadImg" class="btn-action btn-guardar">
-                    <i class="fa-solid fa-camera"></i> Guardar
-                </button>
+                <div class="acciones-col">
+                    <button onclick="descargarStats()" id="btnDownloadImg" class="btn-action btn-guardar">
+                        <i class="fa-solid fa-camera"></i> Guardar
+                    </button>
+                    <button onclick="window.location.href='desafio.html'" id="btnGoDesafio" class="btn-action btn-desafio">
+                        <i class="fa-solid fa-fire"></i> Desafío
+                    </button>
+                </div>
             </div>
 
             <div class="profile-header">

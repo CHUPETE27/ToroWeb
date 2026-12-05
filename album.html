@@ -312,6 +312,16 @@
         .sobre small { font: 800 .6rem Montserrat, sans-serif; letter-spacing: 2px; color: var(--alb); }
         .sobre .foil { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.22) 50%, transparent 65%); background-size: 260% 100%; animation: foil 3.5s linear infinite; pointer-events: none; }
         @keyframes foil { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+        /* Sobre cromático: 3 cromáticas, se gana en los desafíos de El Toro (desafio.html) y no se compra */
+        .sobre.cromatico { background: linear-gradient(160deg, #ff3fa4 0%, #8a5cff 30%, #2ec5ff 55%, #2df2c1 78%, #ffd166 100%); box-shadow: 0 12px 28px rgba(0,0,0,.6), 0 0 22px rgba(255,106,213,.35), inset 0 0 0 2px rgba(255,255,255,.25); }
+        .sobre.cromatico b, .sobre.cromatico small { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.55); }
+        .apertura .sobre.cromatico .tira { background: linear-gradient(90deg, #ff6ad5, #94d0ff, #fffb96); }
+        .cromatico-box { margin-top: 22px; }
+        .cromatico-fila { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+        .cromatico-info { flex: 1; min-width: 200px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+        .cromatico-info .num { font: 600 3rem Oswald, sans-serif; line-height: 1; color: #ff6ad5; }
+        .cromatico-info p { margin: 0; color: var(--text-soft); font-size: .88rem; line-height: 1.45; }
+        .cromatico-info a { color: var(--red-light); font-weight: 700; }
 
         /* ---------- Capas (pegar, ver, abrir) ---------- */
         .capa { position: fixed; inset: 0; z-index: 4000; background: rgba(0,0,0,.85); display: flex; align-items: center; justify-content: center; padding: 20px; animation: aparecer .25s ease-out; }
@@ -366,6 +376,7 @@
         .reveal.girada.fx-super_rara .reveal-frente { filter: drop-shadow(0 0 10px var(--c)); }
         .reveal.girada.fx-legendaria .reveal-frente, .reveal.girada.fx-cromatica .reveal-frente { animation: auraLeg 1.5s linear infinite; }
         .reveal-fila.cinco { grid-template-columns: repeat(5, minmax(0, 170px)); max-width: 960px; }
+        .reveal-fila.tres { grid-template-columns: repeat(3, minmax(0, 190px)); max-width: 640px; }
         @keyframes aura { from { filter: drop-shadow(0 0 8px var(--c)); } to { filter: drop-shadow(0 0 22px var(--c)); } }
         @keyframes auraLeg { 0% { filter: drop-shadow(0 0 18px #ff0040); } 33% { filter: drop-shadow(0 0 18px #00c8ff); } 66% { filter: drop-shadow(0 0 18px #ffd200); } 100% { filter: drop-shadow(0 0 18px #ff0040); } }
         .chispa { position: absolute; left: 50%; top: 45%; width: 7px; height: 7px; border-radius: 50%; background: var(--c); pointer-events: none; z-index: 4; animation: chispa 1s ease-out forwards; }
@@ -401,7 +412,10 @@
             .capa-carta { width: 190px; }
             .variantes, .capa-botones { justify-content: center; }
             .reveal-fila, .reveal-fila.cinco { grid-template-columns: repeat(2, minmax(0, 150px)); gap: 30px 18px; }
-            .reveal-fila.cinco .reveal:last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 9px); }
+            .reveal-fila.cinco .reveal:last-child, .reveal-fila.tres .reveal:last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 9px); }
+            .reveal-fila.tres { grid-template-columns: repeat(2, minmax(0, 150px)); }
+            .cromatico-fila { justify-content: center; }
+            .cromatico-info { align-items: center; text-align: center; }
             .ofertas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
             .oferta .btn-alb { font-size: .72rem; padding: 7px 4px; }
         }
@@ -542,6 +556,17 @@
                         <p style="color:var(--text-soft);font-size:.85rem;margin:0">Sin figuritas repetidas dentro del mismo sobre. Las repetidas se cambian con otros jugadores en Discord con <b>/intercambio</b>.</p>
                     </div>
                 </div>
+                <div class="box cromatico-box">
+                    <h3><i class="fa-solid fa-gem"></i> Sobres cromáticos</h3>
+                    <div class="cromatico-fila">
+                        <div class="sobre cromatico"><div class="foil"></div><img src="logo_torohax.png" alt=""><b>SOBRE</b><small>3 CROMÁTICAS</small></div>
+                        <div class="cromatico-info">
+                            <div class="num" id="numCromaticos">0</div>
+                            <p>Trae 3 figuritas cromáticas. No se compra: se gana en los <a href="desafio.html">desafíos de El Toro</a>.</p>
+                            <button class="btn-alb lleno" id="btnAbrirCromatico"><i class="fa-solid fa-wand-magic-sparkles"></i> Abrir sobre cromático</button>
+                        </div>
+                    </div>
+                </div>
             </section>
         </div>
     </main>
@@ -566,7 +591,7 @@
     </div>
 
     <div class="capa apertura" id="capaApertura" hidden role="dialog" aria-modal="true">
-        <div class="sobre" id="sobreGrande"><div class="tira"></div><div class="foil"></div><img src="logo_torohax.png" alt=""><b>SOBRE</b><small>TOROHAX</small></div>
+        <div class="sobre" id="sobreGrande"><div class="tira"></div><div class="foil"></div><img src="logo_torohax.png" alt=""><b>SOBRE</b><small id="sobreGrandeTxt">TOROHAX</small></div>
         <div class="reveal-fila" id="revealFila" hidden></div>
         <div class="apertura-txt" id="aperturaTxt"></div>
         <div class="apertura-botones" id="aperturaBotones"></div>

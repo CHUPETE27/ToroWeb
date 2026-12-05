@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-TNG2QC64');</script>
+    <!-- End Google Tag Manager -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Desafío - ToroHax</title>
+    <link rel="icon" type="image/png" href="logo_torohax.png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        if (!localStorage.getItem('toroHaxLoggedId') || !localStorage.getItem('toroHaxToken')) {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; }
+        body { overflow-x: hidden; width: 100%; position: relative; overflow-y: auto; max-width: 100vw; }
+
+        .desafio-wrap { width: 95%; max-width: 760px; margin: 12vh auto 50px; }
+        /* La foto de El Toro sale por arriba de la caja y los menús desplegables no deben quedar cortados */
+        .chat-box { overflow: visible; padding-top: 100px; border-color: #3a3a3a; }
+        .toro-cabeza { position: absolute; top: -62px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+        .toro-foto { width: 124px; height: 124px; border-radius: 50%; object-fit: cover; border: 3px solid var(--red-light); background: #141414; box-shadow: 0 0 22px rgba(var(--red-rgb), 0.35); }
+        .toro-nombre { display: flex; align-items: center; gap: 10px; font-weight: bold; letter-spacing: 2px; color: #fff; background: var(--panel); padding: 4px 12px; border-radius: 999px; }
+        .toro-nombre small { display: flex; align-items: center; gap: 6px; letter-spacing: 0; font-weight: 600; color: var(--mint); font-size: 0.8rem; }
+        .toro-nombre small::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 8px rgba(var(--mint-rgb), 0.8); animation: pulse 1.5s infinite; }
+
+        .chat { display: flex; flex-direction: column; gap: 12px; min-height: 260px; padding-top: 6px; }
+        .msg { max-width: 80%; padding: 12px 18px; border-radius: 22px; line-height: 1.45; font-size: 1.02rem; overflow-wrap: anywhere; animation: entrar 0.25s ease-out; }
+        @keyframes entrar { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        .msg.toro { align-self: flex-start; background: #2a555d; color: #fff; border-bottom-left-radius: 6px; }
+        .msg.toro strong { color: #fff; }
+        .msg.yo { align-self: flex-end; background: var(--accent); color: #111; font-weight: 600; border-bottom-right-radius: 6px; }
+        .escribiendo { display: flex; gap: 5px; padding: 16px 18px; }
+        .escribiendo span { width: 7px; height: 7px; border-radius: 50%; background: #cfe9ee; animation: punto 1s infinite ease-in-out; }
+        .escribiendo span:nth-child(2) { animation-delay: 0.15s; }
+        .escribiendo span:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes punto { 0%, 60%, 100% { opacity: 0.3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+
+        /* Respuesta con los dos menús: tipo de recompensa > cantidad */
+        .msg.yo.pedido { background: rgba(var(--accent-rgb), 0.12); border: 1px solid var(--accent); color: #fff; width: min(100%, 440px); max-width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+        .pedido-titulo { font-weight: bold; color: var(--accent); }
+        .pedido-fila { display: flex; gap: 10px; align-items: center; }
+        .pedido-fila > div { flex: 1; min-width: 0; }
+        .pedido-fila[hidden] { display: none; }
+        .pedido .custom-select-trigger { font-weight: 600; }
+        .btn-enviar { align-self: flex-end; display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #111; border: none; border-radius: 999px; padding: 10px 20px; font-weight: bold; font-size: 0.98rem; cursor: pointer; transition: 0.2s; }
+        .btn-enviar:hover:not(:disabled) { transform: scale(1.04); box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.4); }
+        .btn-enviar:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-enviar:focus-visible, .opcion:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+        .opciones { align-self: flex-end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 100%; animation: entrar 0.25s ease-out; }
+        .opcion { background: transparent; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 9px 18px; font-weight: bold; font-size: 0.98rem; cursor: pointer; transition: 0.2s; }
+        .opcion:hover { background: var(--accent); color: #111; }
+        .opcion.principal { background: var(--accent); color: #111; }
+        .opcion.reclamar { background: var(--mint); border-color: var(--mint); color: #111; }
+        .opcion.reclamar:hover { box-shadow: 0 0 14px rgba(var(--mint-rgb), 0.5); }
+        .opcion:disabled { opacity: 0.5; cursor: wait; }
+
+        /* Tarjeta del desafío en curso */
+        .tarjeta { --c: var(--accent); align-self: flex-start; width: min(100%, 460px); background: rgba(0, 0, 0, 0.35); border: 1px solid var(--c); border-left: 4px solid var(--c); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; animation: entrar 0.25s ease-out; }
+        .tarjeta[data-dif="facil"] { --c: var(--mint); }
+        .tarjeta[data-dif="dificil"] { --c: #f39c12; }
+        .tarjeta[data-dif="extrema"] { --c: var(--red-light); }
+        .tarjeta.vencida { --c: #555; opacity: 0.75; }
+        .tarjeta-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.8rem; font-weight: bold; letter-spacing: 1px; }
+        .tarjeta-top .dif { color: var(--c); }
+        .tarjeta-texto { margin: 0; font-size: 1.15rem; font-weight: bold; color: #fff; line-height: 1.35; }
+        .barra { height: 10px; border-radius: 999px; background: #222; overflow: hidden; }
+        .barra div { height: 100%; width: 0; background: var(--c); border-radius: 999px; transition: width 0.6s ease; }
+        .tarjeta-pie { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 0.9rem; color: var(--text-soft); }
+        .tarjeta-pie .reloj { color: #fff; font-variant-numeric: tabular-nums; }
+        .tarjeta-premio { display: flex; align-items: center; gap: 8px; color: #fff; font-weight: 600; border-top: 1px solid #333; padding-top: 10px; }
+        .tarjeta-premio i { color: #f1c40f; }
+        .tarjeta-nota { margin: 0; font-size: 0.78rem; color: var(--text-muted); }
+
+        .premio-chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; background: rgba(var(--mint-rgb), 0.12); border: 1px solid var(--mint); color: var(--mint); font-weight: bold; border-radius: 999px; padding: 8px 16px; animation: entrar 0.25s ease-out; }
+        .chat-cargando { text-align: center; color: var(--text-soft); padding: 40px 0; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .msg, .opciones, .tarjeta, .premio-chip, .escribiendo span, .toro-nombre small::before { animation: none; }
+        }
+        @media (max-width: 480px) {
+            .desafio-wrap { width: 100%; margin-top: 9vh; }
+            .chat-box { padding: 90px 14px 18px; }
+            .toro-cabeza { top: -52px; }
+            .toro-foto { width: 104px; height: 104px; }
+            .msg { max-width: 90%; font-size: 0.97rem; padding: 11px 15px; }
+            .msg.yo.pedido { width: 100%; }
+            .pedido-fila { flex-direction: column; align-items: stretch; }
+            .btn-enviar { align-self: stretch; justify-content: center; }
+            .opciones { justify-content: flex-end; }
+            .tarjeta-texto { font-size: 1.05rem; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TNG2QC64"
+    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+    <header></header>
+
+    <main>
+        <div class="desafio-wrap">
+            <section class="box chat-box" aria-labelledby="toroNombre">
+                <div class="toro-cabeza">
+                    <img class="toro-foto" src="desafio/toro.webp" alt="El Toro" width="124" height="124">
+                    <div class="toro-nombre" id="toroNombre">EL TORO <small>En línea</small></div>
+                </div>
+                <div class="chat" id="chat" aria-live="polite">
+                    <p class="chat-cargando" id="chatCargando"><i class="fa-solid fa-spinner fa-spin"></i> Buscando a El Toro...</p>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="torohax-ui.js"></script>
+    <script src="header.js"></script>
+    <script src="sidebar.js"></script>
+    <script>
+    // Desafíos de El Toro: las reglas, los desafíos y las recompensas viven en bot.js (bloque DESAFÍOS); aquí solo se conversa y se muestra
+    (() => {
+        'use strict';
+        const API = 'https://torobot-izu5.onrender.com';
+        const ID = localStorage.getItem('toroHaxLoggedId');
+        const TOKEN = localStorage.getItem('toroHaxToken');
+        const chat = document.getElementById('chat');
+        const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const esperar = ms => new Promise(r => setTimeout(r, quieto ? 0 : ms));
+        const fmt = n => Number(n || 0).toLocaleString('es-CL');
+        const crear = (tag, clase, texto) => {
+            const e = document.createElement(tag);
+            if (clase) e.className = clase;
+            if (texto != null) e.textContent = texto;
+            return e;
+        };
+
+        const DIFICULTAD = { facil: 'FÁCIL', media: 'MEDIO', dificil: 'DIFÍCIL', extrema: 'EXTREMO' };
+        const AL_ELEGIR = {
+            facil: 'Eso es fácil para mí, te daré un desafío fácil, ¿Está bien?',
+            media: 'Entendido, te daré un desafío medio, ¿Está bien?',
+            dificil: 'Buscando un desafío eh, te daré un desafío difícil, ¿Está bien?',
+            extrema: 'Vienes muy confiado o muy loco, te daré un desafío extremo, estos no son para cualquiera, ¿Seguro que no quieres cambiar?'
+        };
+        const AL_DAR = {
+            facil: 'Cuando lo termines vienes aquí.',
+            media: 'Cuando lo termines vienes aquí.',
+            dificil: 'Cuando lo termines vienes aquí, buena suerte, la necesitarás.',
+            extrema: 'Cuando lo termines vienes aquí, aunque lo dudo.'
+        };
+        const AL_TERMINAR = {
+            facil: 'Muy bien, ten tu recompensa.',
+            media: 'Muy bien, ten tu recompensa.',
+            dificil: 'Eres un gran jugador por lo que veo, felicidades, ten tu recompensa.',
+            extrema: 'Me cerraste la boca, ten tu recompensa toro.'
+        };
+        function saludo(h) {
+            if (h >= 3 && h < 6) return '¿El insomnio te está pegando?';
+            if (h >= 6 && h < 10) return 'Amaneciendo temprano para darlo todo, bien ahí.';
+            if (h >= 10 && h < 13) return 'Buenos días.';
+            if (h >= 13 && h < 15) return '¿No quieres almorzar mejor?';
+            if (h >= 15 && h < 20) return 'Buenas tardes.';
+            if (h >= 20 && h < 22) return '¿No quieres comer mejor?';
+            if (h >= 22) return 'Buenas noches.';
+            return '¿Listo para la jornada?';
+        }
+
+        let recompensas = [], desfase = 0, actual = null, tarjeta = null;
+
+        // ---------- Servidor ----------
+        async function pedir(ruta, cuerpo) {
+            const opciones = cuerpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ numericId: Number(ID), token: TOKEN }, cuerpo)) } : undefined;
+            try {
+                const r = await fetch(API + ruta, opciones);
+                const d = await r.json();
+                if (d.code === 'session') {
+                    localStorage.clear();
+                    window.location.href = 'login.html';
+                    return { success: false, message: '' };
+                }
+                if (d.success && d.ahora) desfase = d.ahora - Date.now();
+                return d;
+            } catch (e) {
+                return { success: false, message: 'No pude hablar con el servidor. Inténtalo de nuevo en un rato.' };
+            }
+        }
+        const pedirEstado = () => pedir(`/api/desafios/estado?numericId=${encodeURIComponent(ID)}&token=${encodeURIComponent(TOKEN)}`);
+
+        // ---------- Conversación ----------
+        const alFinal = el => { chat.appendChild(el); el.scrollIntoView({ block: 'nearest', behavior: quieto ? 'auto' : 'smooth' }); return el; };
+        // partes: textos y { b: 'texto en negrita' }
+        async function toro(partes) {
+            const puntos = alFinal(crear('div', 'msg toro escribiendo'));
+            puntos.setAttribute('aria-hidden', 'true');
+            puntos.append(crear('span'), crear('span'), crear('span'));
+            const largo = [].concat(partes).reduce((n, p) => n + String(p.b || p).length, 0);
+            await esperar(Math.min(450 + largo * 12, 1300));
+            puntos.remove();
+            const m = crear('div', 'msg toro');
+            for (const p of [].concat(partes)) m.append(p && p.b ? crear('strong', null, p.b) : String(p));
+            alFinal(m);
+            await esperar(180);
+        }
+        const yo = texto => alFinal(crear('div', 'msg yo', texto));
+
+        // Botones de respuesta: [texto, valor, clase]. Devuelve el valor del elegido; los botones se van y queda su texto como mensaje
+        function elegir(lista) {
+            return new Promise(res => {
+                const fila = alFinal(crear('div', 'opciones'));
+                for (const [texto, valor, clase] of lista) {
+                    const b = crear('button', `opcion ${clase || ''}`, texto);
+                    b.type = 'button';
+                    b.addEventListener('click', () => { fila.remove(); yo(texto); res(valor); });
+                    fila.appendChild(b);
+                }
+                fila.querySelector('button').focus({ preventScroll: true });
+            });
+        }
+
+        const nombreRecompensa = (r, c) => `${fmt(c)} ${c === 1 ? r.uno : r.varios}`;
+        // "Quiero:" con dos menús (tipo y cantidad). Devuelve { recompensa, cantidad, dificultad, texto }
+        function pedirRecompensa() {
+            return new Promise(res => {
+                const caja = alFinal(crear('form', 'msg yo pedido'));
+                caja.appendChild(crear('div', 'pedido-titulo', 'Quiero:'));
+                const fila1 = crear('div', 'pedido-fila'), fila2 = crear('div', 'pedido-fila');
+                const selTipo = crear('select'), selCant = crear('select');
+                selTipo.setAttribute('aria-label', 'Tipo de recompensa');
+                selCant.setAttribute('aria-label', 'Cantidad');
+                selTipo.add(new Option('Tipo de recompensa...', ''));
+                recompensas.forEach(r => selTipo.add(new Option(r.nombre, r.tipo)));
+                const d1 = crear('div'), d2 = crear('div');
+                d1.appendChild(selTipo); d2.appendChild(selCant);
+                fila1.appendChild(d1); fila2.appendChild(d2);
+                fila2.hidden = true;
+                const enviar = crear('button', 'btn-enviar');
+                enviar.type = 'submit';
+                enviar.disabled = true;
+                enviar.append(crear('i', 'fa-solid fa-paper-plane'), ' Enviar');
+                caja.append(fila1, fila2, enviar);
+                ThUI.select(selTipo);
+                const elegida = () => recompensas.find(r => r.tipo === selTipo.value);
+                selTipo.addEventListener('change', () => {
+                    const r = elegida();
+                    selCant.replaceChildren(new Option('Cantidad...', ''));
+                    if (r) r.opciones.forEach(([c]) => selCant.add(new Option(nombreRecompensa(r, c), String(c))));
+                    if (r && r.opciones.length === 1) selCant.selectedIndex = 1;
+                    fila2.hidden = !r;
+                    ThUI.select(selCant);
+                    enviar.disabled = !r || !selCant.value;
+                });
+                selCant.addEventListener('change', () => { enviar.disabled = !selCant.value; });
+                caja.addEventListener('submit', e => {
+                    e.preventDefault();
+                    const r = elegida(), c = Number(selCant.value);
+                    const op = r && r.opciones.find(([x]) => x === c);
+                    if (!op) return;
+                    const texto = nombreRecompensa(r, c);
+                    caja.remove();
+                    yo(`Quiero: ${texto}`);
+                    res({ recompensa: r.tipo, cantidad: c, dificultad: op[1], texto });
+                });
+            });
+        }
+
+        // ---------- Tarjeta del desafío ----------
+        function textoProgreso(d) {
+            if (d.estado === 'completado' || d.estado === 'reclamado') return '¡Completado!';
+            if (d.meta === 1) return d.progreso ? '¡Hecho!' : 'Pendiente';
+            const n = `${fmt(d.progreso)} / ${fmt(d.meta)}`;
+            if (d.tipo === 'racha') return `Racha actual: ${n}`;
+            if (d.tipo === 'apuestas_seguidas') return `Apuestas ganadas seguidas: ${n}`;
+            if (d.tipo === 'penales_seguidos') return `Penales atajados seguidos: ${n}`;
+            if (/_partido$/.test(d.tipo)) return `Tu mejor partido: ${n}`;
+            return n;
+        }
+        function textoReloj(d) {
+            if (d.estado === 'completado' || d.estado === 'reclamado') return 'Listo';
+            const ms = new Date(d.expiraEn).getTime() - (Date.now() + desfase);
+            if (d.estado === 'vencido' || ms <= 0) return 'Venció';
+            const s = Math.floor(ms / 1000), dos = n => String(n).padStart(2, '0');
+            return `Te quedan ${dos(Math.floor(s / 3600))}:${dos(Math.floor(s / 60) % 60)}:${dos(s % 60)}`;
+        }
+        function pintarTarjeta(d) {
+            const t = tarjeta;
+            t.dataset.dif = d.dificultad;
+            t.classList.toggle('vencida', d.estado === 'vencido');
+            t.querySelector('.dif').textContent = `DESAFÍO ${DIFICULTAD[d.dificultad] || ''}`;
+            t.querySelector('.tarjeta-texto').textContent = d.texto;
+            const hecho = d.estado === 'completado' || d.estado === 'reclamado';
+            t.querySelector('.barra div').style.width = `${hecho ? 100 : Math.min(100, 100 * d.progreso / d.meta)}%`;
+            t.querySelector('.prog').textContent = textoProgreso(d);
+            t.querySelector('.reloj').textContent = textoReloj(d);
+            t.querySelector('.tarjeta-premio span').textContent = d.recompensa.texto;
+        }
+        function mostrarTarjeta(d) {
+            tarjeta = crear('div', 'tarjeta');
+            const top = crear('div', 'tarjeta-top');
+            top.append(crear('span', 'dif'));
+            const barra = crear('div', 'barra');
+            barra.appendChild(crear('div'));
+            barra.setAttribute('aria-hidden', 'true');
+            const pie = crear('div', 'tarjeta-pie');
+            pie.append(crear('span', 'prog'), crear('span', 'reloj'));
+            const premio = crear('div', 'tarjeta-premio');
+            premio.append(crear('i', 'fa-solid fa-gift'), crear('span'));
+            tarjeta.append(top, crear('p', 'tarjeta-texto'), barra, pie, premio,
+                crear('p', 'tarjeta-nota', 'Cuentan los partidos oficiales de Juegan Todos y Real Futsal (y tus apuestas). El progreso se actualiza al terminar cada partido.'));
+            pintarTarjeta(d);
+            alFinal(tarjeta);
+        }
+
+        // Reloj de la tarjeta y, mientras está activo, una consulta cada 30 s con la pestaña visible para ver si ya lo completó
+        let ultimaConsulta = 0, consultando = false;
+        setInterval(async () => {
+            if (!actual || !tarjeta) return;
+            tarjeta.querySelector('.reloj').textContent = textoReloj(actual);
+            if (actual.estado !== 'activo' || document.hidden || consultando) return;
+            const vencio = new Date(actual.expiraEn).getTime() <= Date.now() + desfase;
+            if (!vencio && Date.now() - ultimaConsulta < 30000) return;
+            consultando = true;
+            ultimaConsulta = Date.now();
+            const d = await pedirEstado();
+            consultando = false;
+            if (!d.success || !d.desafio || !actual || actual.estado !== 'activo') return;
+            actual = d.desafio;
+            pintarTarjeta(actual);
+            if (actual.estado === 'completado') await completado();
+            else if (actual.estado === 'vencido') await vencido();
+        }, 1000);
+
+        // ---------- Flujo ----------
+        async function nuevoDesafio(pregunta) {
+            await toro(pregunta);
+            for (;;) {
+                const pedido = await pedirRecompensa();
+                await toro(AL_ELEGIR[pedido.dificultad]);
+                const extremo = pedido.dificultad === 'extrema';
+                const sigue = await elegir([[extremo ? 'Seguro, dámelo' : 'Sí, está bien', true, 'principal'], ['Mejor cambio', false]]);
+                if (!sigue) { await toro('Dale, elige otra recompensa.'); continue; }
+                await toro('Dime, ¿Juegas JT, RF o ambos?');
+                const modo = await elegir([['JT', 'jt'], ['RF', 'rf'], ['Ambos', 'ambos']]);
+                const d = await pedir('/api/desafios/pedir', { recompensa: pedido.recompensa, cantidad: pedido.cantidad, modo });
+                if (!d.success) {
+                    if (d.message) await toro(d.message);
+                    if (d.code === 'en_curso') return arrancar(false);
+                    continue;
+                }
+                tarjeta = null; // la del desafío anterior queda en la conversación tal como estaba
+                actual = d.desafio;
+                ultimaConsulta = Date.now();
+                await toro(['Este es tu desafío: ', { b: actual.texto }, `. ${AL_DAR[actual.dificultad]}`]);
+                mostrarTarjeta(actual);
+                return;
+            }
+        }
+
+        async function completado() {
+            await toro(['¡Lo lograste! Completaste tu desafío: ', { b: actual.texto }, '.']);
+            if (!tarjeta) mostrarTarjeta(actual);
+            for (;;) {
+                await elegir([['Vengo por mi recompensa', true, 'reclamar']]);
+                const d = await pedir('/api/desafios/reclamar', {});
+                if (!d.success) {
+                    await toro(d.message || 'Algo falló, inténtalo de nuevo.');
+                    if (d.code === 'sin_completar') return arrancar(false);
+                    continue;
+                }
+                actual = d.desafio;
+                pintarTarjeta(actual);
+                await toro(AL_TERMINAR[actual.dificultad]);
+                const chip = alFinal(crear('div', 'premio-chip'));
+                chip.append(crear('i', 'fa-solid fa-gift'), `+ ${d.recibido}`);
+                await esperar(500);
+                return nuevoDesafio('¿Quieres otro desafío?');
+            }
+        }
+
+        async function vencido() {
+            await toro('Se te acabó el tiempo: el desafío venció sin que lo terminaras.');
+            return nuevoDesafio('¿Buscando otro desafío?');
+        }
+
+        async function arrancar(conSaludo) {
+            const d = await pedirEstado();
+            const cargando = document.getElementById('chatCargando');
+            if (cargando) cargando.remove();
+            if (!d.success) {
+                if (d.message === '') return;
+                await toro(d.message || 'Ahora no puedo atenderte. Vuelve en un rato.');
+                return elegir([['Intentar de nuevo', true, 'principal']]).then(() => arrancar(false));
+            }
+            recompensas = d.recompensas || [];
+            actual = d.desafio;
+            tarjeta = null;
+            if (conSaludo) await toro(saludo(new Date().getHours()));
+            if (!actual || actual.estado === 'reclamado') return nuevoDesafio('¿Buscando un desafío?');
+            if (actual.estado === 'vencido') {
+                await toro(['Tu último desafío (', { b: actual.texto }, ') venció sin que lo terminaras.']);
+                actual = null;
+                return nuevoDesafio('¿Buscando otro desafío?');
+            }
+            if (actual.estado === 'completado') return completado();
+            await toro('Todavía tienes un desafío en curso, no se cambia ni se cancela:');
+            mostrarTarjeta(actual);
+            ultimaConsulta = Date.now();
+            await toro(AL_DAR[actual.dificultad]);
+        }
+
+        arrancar(true);
+    })();
+    </script>
+    <script src="scanner.js"></script>
+</body>
+</html>

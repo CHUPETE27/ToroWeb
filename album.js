@@ -501,10 +501,11 @@
     function pintarDatos() {
         const e = est.estado;
         $('#datoTc').textContent = fmt(e.torocoins);
-        $('#datoSobres').textContent = fmt(e.sobresSinAbrir);
+        const sinAbrir = e.sobresSinAbrir + (e.sobresCromaticos || 0);
+        $('#datoSobres').textContent = fmt(sinAbrir);
         const b = $('#burbujaSobres');
-        b.hidden = !e.sobresSinAbrir;
-        b.textContent = e.sobresSinAbrir;
+        b.hidden = !sinAbrir;
+        b.textContent = sinAbrir;
         const total = est.cat.cartas.length;
         const hechas = est.cat.cartas.filter(c => pegadaDe(c.id)).length;
         $('#datoProgreso').textContent = `${fmt(hechas)} / ${fmt(total)}`;
@@ -1200,6 +1201,8 @@
         $('#masSobres').disabled = est.cant >= cat.maxSobres;
         $('#numPendientes').textContent = fmt(est.estado.sobresSinAbrir);
         $('#btnAbrirSobre').disabled = est.estado.sobresSinAbrir < 1;
+        $('#numCromaticos').textContent = fmt(est.estado.sobresCromaticos);
+        $('#btnAbrirCromatico').disabled = !(est.estado.sobresCromaticos > 0);
         const tabla = $('#tablaProb');
         if (!tabla.children.length) {
             for (const r of rarezasEnOrden()) {
@@ -1248,8 +1251,11 @@
         refrescarVista();
     }
 
-    async function abrirSobre() {
-        if (est.abriendo || est.estado.sobresSinAbrir < 1) return;
+    // tipo 'cromatico': el sobre de 3 cromáticas (se gana en los desafíos de El Toro)
+    async function abrirSobre(tipo) {
+        const cromatico = tipo === 'cromatico';
+        const quedan = () => (cromatico ? est.estado.sobresCromaticos || 0 : est.estado.sobresSinAbrir);
+        if (est.abriendo || quedan() < 1) return;
         est.abriendo = true;
         const capa = $('#capaApertura');
         const sobre = $('#sobreGrande');
@@ -1258,12 +1264,14 @@
         const botones = $('#aperturaBotones');
         capa.hidden = false;
         sobre.hidden = false;
-        sobre.className = 'sobre esperando';
+        const clase = cromatico ? 'sobre cromatico' : 'sobre';
+        sobre.className = `${clase} esperando`;
+        $('#sobreGrandeTxt').textContent = cromatico ? 'CROMÁTICO' : 'TOROHAX';
         fila.hidden = true;
         fila.replaceChildren();
         botones.replaceChildren();
         txt.textContent = 'Preparando tu sobre...';
-        const d = await pedirSeguro('/api/album/sobres/abrir', {});
+        const d = await pedirSeguro('/api/album/sobres/abrir', cromatico ? { tipo: 'cromatico' } : {});
         if (!d.success) {
             est.abriendo = false;
             capa.hidden = true;
@@ -1271,25 +1279,26 @@
         }
         est.estado = d;
         pintarDatos();
-        sobre.className = 'sobre listo';
+        sobre.className = `${clase} listo`;
         txt.textContent = 'Toca el sobre para abrirlo';
         await new Promise(res => sobre.addEventListener('click', res, { once: true }));
         sonido.rasgar();
-        sobre.className = 'sobre rasgando';
+        sobre.className = `${clase} rasgando`;
         txt.textContent = '';
         await esperar(sinMovimiento.matches ? 0 : 650);
         sobre.hidden = true;
         est.abriendo = false;
-        mostrarReveal(d.abiertas || []);
+        mostrarReveal(d.abiertas || [], cromatico);
     }
 
-    // Las figuritas boca abajo (4, o 5 si salió una cromática): la más rara queda al final
-    function mostrarReveal(abiertas) {
+    // Las figuritas boca abajo (4, o 5 si salió una cromática; 3 en el sobre cromático): la más rara queda al final
+    function mostrarReveal(abiertas, cromatico) {
         const fila = $('#revealFila');
         const txt = $('#aperturaTxt');
         const botones = $('#aperturaBotones');
         fila.hidden = false;
         fila.classList.toggle('cinco', abiertas.length === 5);
+        fila.classList.toggle('tres', abiertas.length === 3);
         const orden = abiertas.slice().sort((a, b) => est.rango[b.rareza] - est.rango[a.rareza]);
         const cartas = orden.map((a, i) => {
             const c = est.porId.get(a.cardId) || cartaFantasma(a);
@@ -1334,10 +1343,11 @@
         function final() {
             txt.textContent = abiertas.some(a => a.nueva) ? '¡Pégalas en tu álbum!' : 'Puedes cambiar las repetidas en Discord con /intercambio.';
             botones.replaceChildren();
-            if (est.estado.sobresSinAbrir > 0) {
-                const otro = crear('button', 'btn-alb lleno', `Abrir otro (${est.estado.sobresSinAbrir})`);
+            const quedan = cromatico ? est.estado.sobresCromaticos || 0 : est.estado.sobresSinAbrir;
+            if (quedan > 0) {
+                const otro = crear('button', 'btn-alb lleno', `Abrir otro (${quedan})`);
                 otro.type = 'button';
-                otro.addEventListener('click', abrirSobre);
+                otro.addEventListener('click', () => abrirSobre(cromatico ? 'cromatico' : ''));
                 botones.appendChild(otro);
             }
             const ir = crear('button', 'btn-alb', 'Ir al álbum');
@@ -1365,7 +1375,8 @@
         $('#menosSobres').addEventListener('click', () => { est.cant = Math.max(1, est.cant - 1); pintarSobres(); });
         $('#masSobres').addEventListener('click', () => { est.cant = Math.min(est.cat.maxSobres, est.cant + 1); pintarSobres(); });
         $('#btnComprarSobres').addEventListener('click', e => comprarSobres(e.currentTarget));
-        $('#btnAbrirSobre').addEventListener('click', abrirSobre);
+        $('#btnAbrirSobre').addEventListener('click', () => abrirSobre());
+        $('#btnAbrirCromatico').addEventListener('click', () => abrirSobre('cromatico'));
         $('#formCanje').addEventListener('submit', canjearCodigo);
 
         $('#btnPorPegar').addEventListener('click', irAPorPegar);
