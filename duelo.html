@@ -18,7 +18,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@600;800&family=Oswald:wght@500;600&display=swap">
     <script>
-        // Sin sesión: al login, y de vuelta a este duelo al entrar (login.html)
         if (!localStorage.getItem('toroHaxLoggedId') || !localStorage.getItem('toroHaxToken')) {
             localStorage.clear();
             sessionStorage.setItem('toroHaxVolver', 'duelo.html' + location.search);
@@ -41,7 +40,6 @@
         .dl-cargando button { margin-top: 14px; }
         [hidden] { display: none !important; }
 
-        /* ---------- Botones (los del álbum) ---------- */
         .btn-alb { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--alb); background: rgba(var(--alb-rgb), .15);
             color: #fff; font-weight: 800; cursor: pointer; transition: .2s; font-size: .95rem; font-family: inherit; }
         .btn-alb:hover:not(:disabled) { background: rgba(var(--alb-rgb), .28); }
@@ -55,7 +53,6 @@
         .btn-ico { width: 38px; height: 38px; border-radius: 10px; border: 1px solid #333; background: rgba(0,0,0,.4); color: #ddd; cursor: pointer; transition: .2s; }
         .btn-ico:hover { border-color: var(--alb); color: #fff; }
 
-        /* ---------- Cartas (copia de album.html: las dibuja album.js) ---------- */
         .carta { position: relative; aspect-ratio: var(--carta-ar); width: 100%; border-radius: 6%/4.6%; }
         .carta-svg { display: block; width: 100%; height: 100%; overflow: visible; }
         .carta-svg text { user-select: none; }
@@ -77,16 +74,15 @@
         .carta.mapa-bi { border-radius: 0 0 0 6% / 0 0 0 4.6%; }
         .carta.mapa-bd { border-radius: 0 0 6% 0 / 0 0 4.6% 0; }
         @keyframes brilloLeg { 0%,100% { filter: drop-shadow(0 0 6px rgba(255,0,64,.55)); } 33% { filter: drop-shadow(0 0 6px rgba(0,200,255,.55)); } 66% { filter: drop-shadow(0 0 6px rgba(255,210,0,.55)); } }
-        /* Dorso: la carta del rival que aún no se ve */
+
         .dorso { aspect-ratio: var(--carta-ar); width: 100%; border-radius: 9px; border: 2px solid #3d6b72; background: radial-gradient(circle at 50% 42%, #1d4a50 0%, #0b1d20 70%);
             display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 4px rgba(0,0,0,.35), 0 6px 14px rgba(0,0,0,.5); }
         .dorso img { width: 52%; opacity: .85; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
-        /* Varias partes (un mapa): juntas, como en el álbum */
+
         .partes { display: flex; flex-wrap: wrap; justify-content: center; width: 100%; }
         .partes > .carta { width: 50%; }
         .partes.una > .carta { width: 100%; }
 
-        /* ---------- Cabecera ---------- */
         .dl-cab { display: flex; align-items: center; gap: 12px; padding: 14px 18px; flex-wrap: wrap; }
         .dl-marca { display: flex; align-items: center; gap: 10px; margin-right: auto; min-width: 0; }
         .dl-marca img { width: 42px; height: 42px; }
@@ -98,7 +94,6 @@
         .dl-reloj.urgente i { color: var(--red-light); }
         @keyframes latido { 50% { transform: scale(1.06); } }
 
-        /* ---------- Fases sin tablero (apuesta, Reyes, espera) ---------- */
         .fase { padding: 26px; }
         .fase h2 { font-family: Oswald, sans-serif; letter-spacing: 1px; margin: 0 0 8px; font-size: 1.5rem; }
         .fase p { color: var(--text-soft); line-height: 1.55; margin: 0 0 16px; }
@@ -124,7 +119,6 @@
         .op-rey.elegido::after { content: '\f00c'; font-family: 'Font Awesome 6 Free'; font-weight: 900; position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; border-radius: 50%;
             background: var(--mint); color: #05302a; display: flex; align-items: center; justify-content: center; font-size: .85rem; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
 
-        /* ---------- Juego: mano (izquierda) y tablero ---------- */
         .dl-juego { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 18px; align-items: stretch; }
         .mano { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 18px; background: linear-gradient(180deg, #2b3335, #1b2123); border: 1px solid #3a4547; min-width: 0; }
         .btn-cartas { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #4a5759; background: rgba(0,0,0,.25);
@@ -196,7 +190,6 @@
             pointer-events: none; white-space: nowrap; animation: banner 1.6s ease forwards; }
         @keyframes banner { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.1); } }
 
-        /* Centro: lo que juega cada uno en la ronda */
         .centro { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; gap: 34px; z-index: 5; pointer-events: none; }
         .jugada { position: relative; display: flex; align-items: center; gap: 10px; }
         .jugada.yo { flex-direction: row-reverse; }
@@ -349,7 +342,6 @@
                 <button type="button" class="btn-ico" id="btnSonido" title="Sonido" aria-label="Sonido" aria-pressed="true"><i class="fa-solid fa-volume-high"></i></button>
             </div>
 
-            <!-- Antes de apostar, o un duelo que no se puede abrir -->
             <section class="box fase" id="vEspera" hidden>
                 <h2 id="esperaTitulo"></h2>
                 <p id="esperaTexto"></p>
@@ -357,7 +349,7 @@
             </section>
 
             <section class="box fase" id="vApuesta" hidden>
-                <h2>💰 La apuesta</h2>
+                <h2><i class="fa-solid fa-piggy-bank"></i> La apuesta</h2>
                 <p>Acuerden cuántas ToroCoins pone cada uno (lo mismo los dos): quien gane se lleva el pozo y una copia de la Carta Rey del otro. Uno propone y el otro acepta o propone otro monto.</p>
                 <div class="vs-apuesta"><div class="jug" id="apuestaA"></div><div class="vs">VS</div><div class="jug" id="apuestaB"></div></div>
                 <div class="propuesta" id="propuesta" hidden></div>
@@ -372,7 +364,7 @@
             </section>
 
             <section class="box fase" id="vReyes" hidden>
-                <h2>👑 Elige tu Carta Rey</h2>
+                <h2><i class="fa-solid fa-chess-king"></i> Elige tu Carta Rey</h2>
                 <p id="reyesTexto"></p>
                 <div class="estado-rival" id="reyRivalEstado"></div>
                 <div class="buscar-rey"><input type="search" id="buscarRey" placeholder="Buscar por nick o ID" aria-label="Buscar tu Rey por nick o ID"></div>
@@ -396,7 +388,7 @@
                     </div>
                     <button type="button" class="btn-alb lleno" id="btnListo"><i class="fa-solid fa-check"></i> Listo</button>
                     <div class="info-jugada" id="infoJugada" aria-live="polite"></div>
-                    <button type="button" class="btn-alb gris btn-piedad" id="btnPiedad">🏳️ Pedir piedad</button>
+                    <button type="button" class="btn-alb gris btn-piedad" id="btnPiedad"><i class="fa-regular fa-flag"></i> Pedir piedad</button>
                 </aside>
 
                 <div class="tablero" id="tablero">
@@ -430,13 +422,12 @@
         </div>
     </main>
 
-    <!-- Plantillas de las cartas: sus <defs> y el marco van aquí una sola vez (album.js) -->
     <svg id="albDefs" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"></svg>
 
     <div class="capa" id="capaEspecial" hidden role="dialog" aria-modal="true" aria-labelledby="capaEspecialTit">
         <div class="capa-caja">
             <button class="capa-cerrar" data-cerrar title="Cerrar"><i class="fa-solid fa-xmark"></i></button>
-            <h3 id="capaEspecialTit">✨ Carta especial</h3>
+            <h3 id="capaEspecialTit"><i class="fa-solid fa-hat-wizard"></i> Carta especial</h3>
             <p id="capaEspecialTxt">Una por ronda, además de tu carta de jugador. Se gasta al usarla.</p>
             <div class="grid-esp" id="gridEspeciales"></div>
         </div>
