@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-TNG2QC64');</script>
+    <!-- End Google Tag Manager -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Duelo de Cartas - ToroHax</title>
+    <link rel="icon" type="image/png" href="logo_torohax.png">
+    <link rel="stylesheet" href="styles.css?v=2.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@600;800&family=Oswald:wght@500;600&display=swap">
+    <script>
+        // Sin sesión: al login, y de vuelta a este duelo al entrar (login.html)
+        if (!localStorage.getItem('toroHaxLoggedId') || !localStorage.getItem('toroHaxToken')) {
+            localStorage.clear();
+            sessionStorage.setItem('toroHaxVolver', 'duelo.html' + location.search);
+            window.location.href = 'login.html';
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; }
+        body { overflow-x: hidden; background-color: #0a0a0a; color: #fff; margin: 0; }
+        :root {
+            --alb: var(--accent);
+            --alb-rgb: var(--accent-rgb);
+            --carta-ar: 120.77 / 158.08;
+            --rey-w: 124px;
+            --jugada-w: 104px;
+        }
+        main.dl-main { flex: 1 1 auto; width: 100%; align-items: stretch; padding: 90px 16px 60px; }
+        .dl { width: 100%; max-width: 1280px; margin: 0 auto; display: grid; gap: 18px; }
+        .dl-cargando { text-align: center; color: var(--text-soft); padding: 80px 10px; font-size: 1.1rem; }
+        .dl-cargando button { margin-top: 14px; }
+        [hidden] { display: none !important; }
+
+        /* ---------- Botones (los del álbum) ---------- */
+        .btn-alb { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--alb); background: rgba(var(--alb-rgb), .15);
+            color: #fff; font-weight: 800; cursor: pointer; transition: .2s; font-size: .95rem; font-family: inherit; }
+        .btn-alb:hover:not(:disabled) { background: rgba(var(--alb-rgb), .28); }
+        .btn-alb:disabled { opacity: .45; cursor: not-allowed; }
+        .btn-alb.lleno { background: var(--alb); color: #111; }
+        .btn-alb.lleno:hover:not(:disabled) { background: var(--accent-light); }
+        .btn-alb.gris { border-color: #444; background: rgba(255,255,255,.05); }
+        .btn-alb.rojo { border-color: var(--red-light); background: rgba(var(--red-rgb), .18); }
+        .btn-alb.rojo:hover:not(:disabled) { background: rgba(var(--red-rgb), .32); }
+        .btn-alb.menta { border-color: var(--mint); background: var(--mint); color: #05302a; }
+        .btn-ico { width: 38px; height: 38px; border-radius: 10px; border: 1px solid #333; background: rgba(0,0,0,.4); color: #ddd; cursor: pointer; transition: .2s; }
+        .btn-ico:hover { border-color: var(--alb); color: #fff; }
+
+        /* ---------- Cartas (copia de album.html: las dibuja album.js) ---------- */
+        .carta { position: relative; aspect-ratio: var(--carta-ar); width: 100%; border-radius: 6%/4.6%; }
+        .carta-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+        .carta-svg text { user-select: none; }
+        .carta .sello { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); background: linear-gradient(90deg, var(--accent-light), var(--mint)); color: #04282c;
+            font: 800 .58rem Montserrat, sans-serif; letter-spacing: 1px; padding: 2px 7px; border-radius: 6px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+        .carta.r-legendaria { animation: brilloLeg 4s linear infinite; }
+        .carta.r-cromatica .carta-svg { animation: croma 6s linear infinite; }
+        @keyframes croma { to { filter: hue-rotate(360deg); } }
+        .carta-svg.arriba { position: absolute; inset: 0; pointer-events: none; }
+        .carta-video { position: absolute; left: 25.33%; top: 26.22%; width: 49.35%; height: 37.7%; border-radius: 50%; object-fit: cover; background: transparent; pointer-events: none; }
+        .carta-sticker { object-fit: contain; padding: 11%; box-sizing: border-box; }
+        .carta.mapa-i { border-radius: 6% 0 0 6% / 4.6% 0 0 4.6%; }
+        .carta.mapa-d { border-radius: 0 6% 6% 0 / 0 4.6% 4.6% 0; }
+        .carta.mapa-a { border-radius: 6% 6% 0 0 / 4.6% 4.6% 0 0; }
+        .carta.mapa-b { border-radius: 0 0 6% 6% / 0 0 4.6% 4.6%; }
+        .carta.mapa-h { aspect-ratio: 158.08 / 120.77; border-radius: 4.6% / 6%; }
+        .carta.mapa-ai { border-radius: 6% 0 0 0 / 4.6% 0 0 0; }
+        .carta.mapa-ad { border-radius: 0 6% 0 0 / 0 4.6% 0 0; }
+        .carta.mapa-bi { border-radius: 0 0 0 6% / 0 0 0 4.6%; }
+        .carta.mapa-bd { border-radius: 0 0 6% 0 / 0 0 4.6% 0; }
+        @keyframes brilloLeg { 0%,100% { filter: drop-shadow(0 0 6px rgba(255,0,64,.55)); } 33% { filter: drop-shadow(0 0 6px rgba(0,200,255,.55)); } 66% { filter: drop-shadow(0 0 6px rgba(255,210,0,.55)); } }
+        /* Dorso: la carta del rival que aún no se ve */
+        .dorso { aspect-ratio: var(--carta-ar); width: 100%; border-radius: 9px; border: 2px solid #3d6b72; background: radial-gradient(circle at 50% 42%, #1d4a50 0%, #0b1d20 70%);
+            display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 4px rgba(0,0,0,.35), 0 6px 14px rgba(0,0,0,.5); }
+        .dorso img { width: 52%; opacity: .85; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
+        /* Varias partes (un mapa): juntas, como en el álbum */
+        .partes { display: flex; flex-wrap: wrap; justify-content: center; width: 100%; }
+        .partes > .carta { width: 50%; }
+        .partes.una > .carta { width: 100%; }
+
+        /* ---------- Cabecera ---------- */
+        .dl-cab { display: flex; align-items: center; gap: 12px; padding: 14px 18px; flex-wrap: wrap; }
+        .dl-marca { display: flex; align-items: center; gap: 10px; margin-right: auto; min-width: 0; }
+        .dl-marca img { width: 42px; height: 42px; }
+        .dl-marca small { display: block; color: var(--alb); font-size: .72rem; letter-spacing: 2px; font-weight: 700; }
+        .dl-marca b { font-family: Oswald, sans-serif; font-size: 1.2rem; letter-spacing: .5px; overflow-wrap: anywhere; }
+        .dl-chip { background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.08); border-radius: 8px; padding: 8px 12px; font-family: Oswald, sans-serif; letter-spacing: .5px; white-space: nowrap; }
+        .dl-chip i { color: var(--alb); margin-right: 4px; }
+        .dl-reloj.urgente { color: var(--red-light); border-color: rgba(var(--red-rgb), .6); animation: latido 1s ease-in-out infinite; }
+        .dl-reloj.urgente i { color: var(--red-light); }
+        @keyframes latido { 50% { transform: scale(1.06); } }
+
+        /* ---------- Fases sin tablero (apuesta, Reyes, espera) ---------- */
+        .fase { padding: 26px; }
+        .fase h2 { font-family: Oswald, sans-serif; letter-spacing: 1px; margin: 0 0 8px; font-size: 1.5rem; }
+        .fase p { color: var(--text-soft); line-height: 1.55; margin: 0 0 16px; }
+        .fase .acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .vs-apuesta { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; margin: 8px 0 22px; text-align: center; }
+        .vs-apuesta .jug { background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.07); border-radius: 12px; padding: 14px; font-family: Oswald, sans-serif; font-size: 1.15rem; overflow-wrap: anywhere; }
+        .vs-apuesta .jug small { display: block; color: var(--text-soft); font-family: inherit; font-size: .8rem; margin-top: 4px; }
+        .vs-apuesta .vs { font-family: Anton, sans-serif; font-size: 2rem; color: var(--alb); }
+        .propuesta { background: rgba(241,196,15,.08); border: 1px solid rgba(241,196,15,.45); border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; font-weight: 600; }
+        .propuesta b { color: #f1c40f; font-family: Oswald, sans-serif; font-size: 1.2rem; }
+        .form-apuesta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+        .form-apuesta input { flex: 1 1 160px; min-width: 0; padding: 10px 14px; border-radius: 10px; border: 1px solid #444; background: rgba(0,0,0,.4); color: #fff; font: 600 1rem Oswald, sans-serif; }
+        .form-apuesta input:focus { outline: none; border-color: var(--alb); }
+        .estado-rival { display: inline-flex; align-items: center; gap: 8px; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.07); border-radius: 20px; padding: 6px 14px; margin-bottom: 14px; font-weight: 600; }
+        .buscar-rey { display: flex; gap: 10px; margin-bottom: 16px; }
+        .buscar-rey input { flex: 1; min-width: 0; padding: 10px 14px; border-radius: 10px; border: 1px solid #444; background: rgba(0,0,0,.4); color: #fff; font: inherit; }
+        .grid-reyes { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 20px 14px; margin-bottom: 18px; }
+        .op-rey { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: center; position: relative; transition: transform .2s; }
+        .op-rey:hover:not(:disabled) { transform: translateY(-4px); }
+        .op-rey:disabled { cursor: default; }
+        .op-rey .stats { display: block; font: 500 .8rem Oswald, sans-serif; color: var(--text-soft); margin-top: 7px; letter-spacing: .3px; }
+        .op-rey.elegido .carta { box-shadow: 0 0 0 3px var(--mint), 0 0 22px rgba(var(--mint-rgb), .55); }
+        .op-rey.elegido::after { content: '\f00c'; font-family: 'Font Awesome 6 Free'; font-weight: 900; position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; border-radius: 50%;
+            background: var(--mint); color: #05302a; display: flex; align-items: center; justify-content: center; font-size: .85rem; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+
+        /* ---------- Juego: mano (izquierda) y tablero ---------- */
+        .dl-juego { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 18px; align-items: stretch; }
+        .mano { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 18px; background: linear-gradient(180deg, #2b3335, #1b2123); border: 1px solid #3a4547; min-width: 0; }
+        .btn-cartas { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #4a5759; background: rgba(0,0,0,.25);
+            color: #fff; font: 600 1.05rem Oswald, sans-serif; letter-spacing: 1px; cursor: pointer; transition: .2s; }
+        .btn-cartas:hover:not(:disabled) { border-color: var(--alb); }
+        .btn-cartas:disabled { opacity: .5; cursor: default; }
+        .btn-cartas i { transition: transform .2s; }
+        .btn-cartas[aria-expanded="true"] i { transform: rotate(180deg); }
+        .lista-cartas { position: absolute; left: 12px; right: 12px; top: 64px; z-index: 30; max-height: 360px; overflow-y: auto; background: #151b1d; border: 1px solid #3d4a4c; border-radius: 12px;
+            box-shadow: 0 14px 34px rgba(0,0,0,.65); padding: 6px; }
+        .lista-cartas button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: #eee; font: inherit; cursor: pointer; text-align: left; }
+        .lista-cartas button:hover, .lista-cartas button.activa { background: rgba(var(--alb-rgb), .14); }
+        .lista-cartas .punto { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+        .lista-cartas .nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+        .lista-cartas .num { font: 500 .82rem Oswald, sans-serif; color: var(--text-soft); white-space: nowrap; }
+        .elegida { width: 150px; margin: 4px auto 0; }
+        .elegida.vacia { aspect-ratio: var(--carta-ar); border: 2px dashed #4a5759; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #8a9a9c; text-align: center; font-size: .85rem; padding: 10px; }
+        .stats-carta { display: flex; justify-content: center; gap: 18px; font: 600 1.1rem Oswald, sans-serif; }
+        .stats-carta span { display: inline-flex; align-items: center; gap: 6px; }
+        .acciones-jugada { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .acciones-jugada .btn-alb { padding: 10px 8px; }
+        .acciones-jugada .btn-alb.activa.atk { background: var(--red-light); border-color: var(--red-light); color: #fff; }
+        .acciones-jugada .btn-alb.activa.def { background: var(--alb); color: #111; }
+        .acciones-jugada .btn-alb.activa.pasar { background: #f1c40f; border-color: #f1c40f; color: #111; }
+        .acciones-jugada .pasar { grid-column: 1 / -1; }
+        .info-jugada { font-size: .86rem; color: var(--text-soft); line-height: 1.45; min-height: 2.6em; text-align: center; }
+        .info-jugada b { color: #fff; }
+        .mano .btn-piedad { margin-top: auto; }
+
+        .tablero { position: relative; min-height: 680px; border-radius: 18px; overflow: hidden; border: 1px solid #1d3236;
+            background: radial-gradient(ellipse at 50% 50%, #0f2c30 0%, #071214 55%, #020506 100%); }
+        .tablero::before { content: ''; position: absolute; inset: 0; background: url(logo_torohax.png) center / 230px no-repeat; opacity: .035; pointer-events: none; }
+        .tablero::after { content: ''; position: absolute; left: 5%; right: 5%; top: 50%; border-top: 1px dashed rgba(66,211,196,.16); pointer-events: none; }
+        .lado { position: absolute; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 2; }
+        .lado.rival { top: 16px; }
+        .lado.yo { bottom: 16px; flex-direction: column-reverse; }
+        .rey-caja { position: relative; width: var(--rey-w); }
+        .rey-caja .corona { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); color: #f1c40f; font-size: 1.1rem; filter: drop-shadow(0 2px 3px rgba(0,0,0,.7)); z-index: 3; }
+        .vida { display: flex; flex-direction: column; align-items: center; gap: 5px; font-family: Oswald, sans-serif; }
+        .vida .txt { font-size: 1.15rem; letter-spacing: .5px; white-space: nowrap; }
+        .vida .txt small { color: var(--text-soft); font-size: .8rem; }
+        .vida .fa-heart { color: #ff4d5e; }
+        .barra-vida { width: 160px; height: 8px; border-radius: 8px; background: #1f2729; overflow: hidden; }
+        .barra-vida span { display: block; height: 100%; width: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--mint), var(--accent)); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+        .barra-vida.media span { background: linear-gradient(90deg, #f1c40f, #f39c12); }
+        .barra-vida.baja span { background: linear-gradient(90deg, #e74c3c, #ff7b5c); }
+        .ficha { position: absolute; z-index: 3; max-width: 30%; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 9px 12px; font-size: .82rem; line-height: 1.45; }
+        .ficha b { display: block; font-family: Oswald, sans-serif; font-size: 1rem; letter-spacing: .4px; overflow-wrap: anywhere; }
+        .ficha .st, .ficha .listo { display: block; color: var(--text-soft); }
+        .ficha.rival { top: 16px; left: 16px; }
+        .ficha.yo { bottom: 16px; left: 16px; }
+        .ficha .listo { color: var(--mint); font-weight: 700; }
+        .dorso-rival { position: absolute; top: 22px; right: 26px; width: 70px; transform: rotate(6deg); z-index: 2; animation: entra .45s cubic-bezier(.2,1.3,.4,1); }
+        .dorso-rival span { display: block; text-align: center; font: 600 .75rem Oswald, sans-serif; color: var(--mint); margin-top: 6px; transform: rotate(-6deg); }
+        .slot-especial { position: absolute; right: 22px; bottom: 22px; width: 112px; z-index: 3; padding: 0; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+        .slot-especial:disabled { cursor: default; }
+        .slot-especial .vacio { aspect-ratio: var(--carta-ar); border: 2px dashed rgba(255,255,255,.55); border-radius: 12px; background: rgba(255,255,255,.04); display: flex; flex-direction: column; align-items: center;
+            justify-content: center; gap: 6px; color: #d5dee0; font: 600 1rem Oswald, sans-serif; letter-spacing: 1px; transition: .2s; }
+        .slot-especial .vacio i { font-size: 1.5rem; color: #f1c40f; }
+        .slot-especial:hover:not(:disabled) .vacio { border-color: #f1c40f; background: rgba(241,196,15,.07); }
+        .slot-especial .lleno { filter: drop-shadow(0 0 10px rgba(241,196,15,.45)); }
+        .slot-especial .nombre-esp { display: block; text-align: center; font: 500 .76rem Oswald, sans-serif; color: #f1c40f; margin-top: 6px; letter-spacing: .3px; }
+        .slot-especial:disabled .vacio { opacity: .45; }
+        .aviso-piedad { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 20; background: rgba(12,16,17,.96); border: 1px solid #f1c40f; border-radius: 14px; padding: 18px 20px;
+            text-align: center; box-shadow: 0 16px 40px rgba(0,0,0,.7); width: min(340px, 90%); }
+        .aviso-piedad p { margin: 0 0 14px; font-weight: 600; }
+        .aviso-piedad .acciones { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        .banner-ronda { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; font: 400 2.6rem Anton, sans-serif; letter-spacing: 2px; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,.8);
+            pointer-events: none; white-space: nowrap; animation: banner 1.6s ease forwards; }
+        @keyframes banner { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.1); } }
+
+        /* Centro: lo que juega cada uno en la ronda */
+        .centro { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; gap: 34px; z-index: 5; pointer-events: none; }
+        .jugada { position: relative; display: flex; align-items: center; gap: 10px; }
+        .jugada.yo { flex-direction: row-reverse; }
+        .jugada .principal { width: var(--jugada-w); position: relative; }
+        .jugada .principal.no-jugo { aspect-ratio: var(--carta-ar); border: 2px dashed #3d4a4c; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; }
+        .jugada .esp { width: 52px; }
+        .jugada .etiqueta { position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%); white-space: nowrap; font: 600 .9rem Oswald, sans-serif; letter-spacing: .5px; padding: 3px 10px; border-radius: 8px;
+            background: rgba(0,0,0,.7); border: 1px solid rgba(255,255,255,.12); animation: entra .35s ease both; }
+        .jugada .etiqueta.atk { border-color: var(--red-light); color: #ffb3ab; }
+        .jugada .etiqueta.def { border-color: var(--alb); color: #bfeefb; }
+        .vs-centro { font: 400 1.6rem Anton, sans-serif; color: rgba(255,255,255,.35); }
+        .sube { animation: sube .55s cubic-bezier(.2,1.2,.4,1) both; }
+        .baja { animation: baja .55s cubic-bezier(.2,1.2,.4,1) both; }
+        .voltea { animation: voltea .5s ease both; }
+        .embiste-arriba { animation: embisteArriba .5s ease; }
+        .embiste-abajo { animation: embisteAbajo .5s ease; }
+        .defiende .carta, .defiende .dorso { box-shadow: 0 0 0 3px var(--alb), 0 0 24px rgba(var(--alb-rgb), .7); }
+        .ataca .carta { box-shadow: 0 0 0 3px var(--red-light), 0 0 24px rgba(var(--red-rgb), .7); }
+        @keyframes entra { from { opacity: 0; transform: translateX(-50%) scale(.6); } }
+        @keyframes sube { from { opacity: 0; transform: translateY(160px) scale(.7); } }
+        @keyframes baja { from { opacity: 0; transform: translateY(-160px) scale(.7); } }
+        @keyframes voltea { 0% { transform: rotateY(90deg); } 100% { transform: rotateY(0); } }
+        @keyframes embisteArriba { 40% { transform: translateY(-46px) scale(1.08); } }
+        @keyframes embisteAbajo { 40% { transform: translateY(46px) scale(1.08); } }
+        .golpe { animation: golpe .55s ease; }
+        .golpe::after { content: ''; position: absolute; inset: 0; border-radius: 9px; background: rgba(255,40,40,.45); animation: destello .55s ease forwards; pointer-events: none; }
+        @keyframes golpe { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(5px); } 30%, 50%, 70% { transform: translateX(-8px) rotate(-1.5deg); } 40%, 60% { transform: translateX(8px) rotate(1.5deg); } }
+        @keyframes destello { to { opacity: 0; } }
+        .curado::after { content: ''; position: absolute; inset: -6px; border-radius: 12px; box-shadow: 0 0 26px 6px rgba(var(--mint-rgb), .75); animation: destello 1.1s ease forwards; pointer-events: none; }
+        .flota { position: absolute; left: 50%; top: 30%; z-index: 8; font: 400 2rem Anton, sans-serif; letter-spacing: 1px; text-shadow: 0 3px 10px rgba(0,0,0,.9); pointer-events: none; white-space: nowrap;
+            animation: flota 1.5s ease-out forwards; }
+        .flota.mal { color: #ff5a4f; }
+        .flota.bien { color: var(--mint); }
+        @keyframes flota { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.6); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -70px) scale(1); } }
+        .estrellas { position: absolute; top: -18px; left: 50%; font-size: 1.4rem; z-index: 4; animation: girar 2.4s linear infinite; pointer-events: none; }
+        @keyframes girar { from { transform: translateX(-50%) rotate(0); } to { transform: translateX(-50%) rotate(360deg); } }
+        .rey-caja.ko .carta { filter: grayscale(1) brightness(.45); transform: rotate(7deg) translateY(6px); transition: filter .8s, transform .8s; }
+        .rey-caja.ko::before { content: 'K.O.'; position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) rotate(-14deg); z-index: 5; font: 400 2.2rem Anton, sans-serif; color: #ff4d5e;
+            border: 3px solid #ff4d5e; border-radius: 8px; padding: 0 10px; background: rgba(0,0,0,.55); letter-spacing: 2px; animation: entraKo .4s cubic-bezier(.2,1.4,.4,1); }
+        @keyframes entraKo { from { opacity: 0; transform: translate(-50%, -50%) rotate(-14deg) scale(2.2); } }
+        .revela { animation: voltea .7s ease both; }
+
+        /* ---------- Historial ---------- */
+        .historial { padding: 18px 20px; }
+        .historial h3 { margin: 0 0 10px; font-family: Oswald, sans-serif; letter-spacing: 1px; color: var(--alb); }
+        .historial .ronda { border-top: 1px solid rgba(255,255,255,.06); padding: 10px 0; }
+        .historial .ronda:first-of-type { border-top: 0; }
+        .historial .ronda b.tit { display: block; font-family: Oswald, sans-serif; margin-bottom: 4px; }
+        .historial .ronda p { margin: 2px 0; color: var(--text-soft); font-size: .9rem; line-height: 1.45; }
+        .historial .ronda p b { color: #fff; }
+        .historial .vacio { color: var(--text-muted); font-size: .9rem; }
+
+        /* ---------- Ventanas (especiales, reglas, final) ---------- */
+        .capa { position: fixed; inset: 0; z-index: 4000; background: rgba(0,0,0,.78); display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .capa-caja { position: relative; width: min(760px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; background: #12181a; border: 1px solid #2d393b; border-radius: 16px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,.7); }
+        .capa-caja h3 { margin: 0 0 6px; font-family: Oswald, sans-serif; letter-spacing: 1px; }
+        .capa-caja > p { color: var(--text-soft); margin: 0 0 16px; }
+        .capa-cerrar { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid #333; background: rgba(0,0,0,.5); color: #ddd; cursor: pointer; }
+        .capa-cerrar:hover { border-color: var(--alb); color: #fff; }
+        .grid-esp { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+        .op-esp { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 10px; border-radius: 12px; border: 1px solid #2f3b3d; background: rgba(255,255,255,.03); color: inherit; font: inherit;
+            cursor: pointer; text-align: center; transition: .2s; }
+        .op-esp:hover { border-color: #f1c40f; background: rgba(241,196,15,.06); }
+        .op-esp.activa { border-color: #f1c40f; box-shadow: 0 0 0 2px rgba(241,196,15,.4); }
+        .op-esp .partes { width: 96px; }
+        .op-esp b { font-family: Oswald, sans-serif; letter-spacing: .3px; }
+        .op-esp small { color: var(--text-soft); font-size: .8rem; line-height: 1.35; }
+        .op-esp .ninguna { width: 96px; aspect-ratio: var(--carta-ar); border: 2px dashed #4a5759; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; color: #8a9a9c; }
+        .reglas h4 { margin: 18px 0 6px; font-family: Oswald, sans-serif; color: #f1c40f; letter-spacing: .5px; }
+        .reglas p { margin: 4px 0; color: #d7dfe1; line-height: 1.5; font-size: .92rem; }
+        .reglas code { background: rgba(255,255,255,.08); padding: 1px 5px; border-radius: 4px; }
+        .reglas .pie { color: var(--text-soft); font-size: .82rem; margin-top: 14px; }
+        .final-caja { text-align: center; width: min(480px, 100%); }
+        .final-caja .titulo { font: 400 2.6rem Anton, sans-serif; letter-spacing: 2px; margin: 6px 0 10px; }
+        .final-caja .titulo.gana { color: #f1c40f; text-shadow: 0 0 24px rgba(241,196,15,.5); }
+        .final-caja .titulo.pierde { color: #ff5a4f; }
+        .final-caja p { color: #d7dfe1; line-height: 1.55; margin: 0 0 20px; }
+        .final-caja .acciones { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        .confeti { position: fixed; top: -12px; width: 9px; height: 14px; z-index: 4100; pointer-events: none; animation: cae linear forwards; }
+        @keyframes cae { to { transform: translateY(110vh) rotate(720deg); } }
+
+        .aviso-alb { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); z-index: 4500; background: rgba(15,17,18,.97); border: 1px solid #333; border-left: 4px solid var(--accent);
+            color: #fff; padding: 12px 18px; border-radius: 10px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.6); opacity: 0; transition: .3s; max-width: calc(100% - 32px); pointer-events: none; }
+        .aviso-alb.ver { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .aviso-alb.error { border-left-color: var(--red-light); }
+        .aviso-alb.ok { border-left-color: var(--mint); }
+
+        @media (prefers-reduced-motion: reduce) {
+            .carta.r-cromatica .carta-svg { animation: none; filter: hue-rotate(290deg); }
+            .carta.r-legendaria, .dl-reloj.urgente, .estrellas { animation: none; }
+        }
+        @media (max-width: 1000px) {
+            .dl-juego { grid-template-columns: 250px minmax(0, 1fr); }
+            .elegida { width: 130px; }
+        }
+        @media (max-width: 860px) {
+            main.dl-main { padding-top: 80px; }
+            :root { --rey-w: 96px; --jugada-w: 84px; }
+            .dl-juego { grid-template-columns: minmax(0, 1fr); }
+            .mano { order: 2; }
+            .tablero { min-height: 560px; }
+            .ficha { max-width: 40%; font-size: .74rem; padding: 7px 9px; }
+            .ficha b { font-size: .88rem; }
+            .barra-vida { width: 120px; }
+            .vida .txt { font-size: 1rem; }
+            .slot-especial { width: 80px; right: 12px; bottom: 14px; }
+            .slot-especial .vacio { font-size: .8rem; }
+            .dorso-rival { width: 50px; right: 14px; }
+            .centro { gap: 14px; }
+            .jugada .esp { width: 40px; }
+            .fase { padding: 18px; }
+            .vs-apuesta { gap: 10px; }
+            .vs-apuesta .jug { font-size: 1rem; padding: 10px; }
+        }
+        @media (max-width: 480px) {
+            main.dl-main { padding-left: 10px; padding-right: 10px; }
+            :root { --rey-w: 84px; --jugada-w: 72px; }
+            .tablero { min-height: 520px; }
+            .dl-cab { padding: 12px; gap: 8px; }
+            .dl-marca img { width: 34px; height: 34px; }
+            .grid-reyes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .jugada .esp { display: none; }
+            .ficha { max-width: 31%; font-size: .68rem; padding: 6px 8px; }
+            .ficha .extra { display: none; }
+            .banner-ronda { font-size: 1.9rem; }
+            .capa-caja { padding: 20px 14px; }
+            .grid-esp { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TNG2QC64"
+    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+    <header></header>
+
+    <main class="dl-main">
+        <div class="dl" id="dl">
+            <div class="dl-cargando" id="dlCargando"><i class="fa-solid fa-hourglass-start"></i> Cargando el duelo...</div>
+
+            <div class="box dl-cab" id="dlCab" hidden>
+                <div class="dl-marca">
+                    <img src="logo_torohax.png" alt="">
+                    <div><small>DUELO DE CARTAS</small><b id="dlVs"></b></div>
+                </div>
+                <span class="dl-chip" id="dlFase"></span>
+                <span class="dl-chip dl-reloj" id="dlReloj" hidden><i class="fa-regular fa-clock"></i><span></span></span>
+                <button type="button" class="btn-ico" id="btnReglas" title="Reglas del duelo" aria-label="Reglas del duelo"><i class="fa-solid fa-book"></i></button>
+                <button type="button" class="btn-ico" id="btnSonido" title="Sonido" aria-label="Sonido" aria-pressed="true"><i class="fa-solid fa-volume-high"></i></button>
+            </div>
+
+            <!-- Antes de apostar, o un duelo que no se puede abrir -->
+            <section class="box fase" id="vEspera" hidden>
+                <h2 id="esperaTitulo"></h2>
+                <p id="esperaTexto"></p>
+                <div class="acciones"><a class="btn-alb gris" href="album.html"><i class="fa-solid fa-book-open"></i> Ir al álbum</a></div>
+            </section>
+
+            <section class="box fase" id="vApuesta" hidden>
+                <h2>💰 La apuesta</h2>
+                <p>Acuerden cuántas ToroCoins pone cada uno (lo mismo los dos): quien gane se lleva el pozo y una copia de la Carta Rey del otro. Uno propone y el otro acepta o propone otro monto.</p>
+                <div class="vs-apuesta"><div class="jug" id="apuestaA"></div><div class="vs">VS</div><div class="jug" id="apuestaB"></div></div>
+                <div class="propuesta" id="propuesta" hidden></div>
+                <form class="form-apuesta" id="formApuesta">
+                    <input type="number" id="montoApuesta" inputmode="numeric" step="1" aria-label="ToroCoins de cada uno">
+                    <button type="submit" class="btn-alb"><i class="fa-solid fa-coins"></i> Proponer</button>
+                </form>
+                <div class="acciones">
+                    <button type="button" class="btn-alb menta" id="btnAceptarApuesta" hidden></button>
+                    <button type="button" class="btn-alb rojo" data-cancelar><i class="fa-solid fa-xmark"></i> Cancelar duelo</button>
+                </div>
+            </section>
+
+            <section class="box fase" id="vReyes" hidden>
+                <h2>👑 Elige tu Carta Rey</h2>
+                <p id="reyesTexto"></p>
+                <div class="estado-rival" id="reyRivalEstado"></div>
+                <div class="buscar-rey"><input type="search" id="buscarRey" placeholder="Buscar por nick o ID" aria-label="Buscar tu Rey por nick o ID"></div>
+                <div class="grid-reyes" id="gridReyes"></div>
+                <div class="acciones">
+                    <button type="button" class="btn-alb gris" id="btnMasReyes" hidden>Ver más</button>
+                    <button type="button" class="btn-alb rojo" data-cancelar><i class="fa-solid fa-xmark"></i> Cancelar duelo</button>
+                </div>
+            </section>
+
+            <section class="dl-juego" id="vJuego" hidden>
+                <aside class="mano" aria-label="Tu jugada">
+                    <button type="button" class="btn-cartas" id="btnCartas" aria-expanded="false" aria-controls="listaCartas">Cartas <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="lista-cartas" id="listaCartas" hidden role="listbox" aria-label="Tus cartas de jugador"></div>
+                    <div class="elegida" id="cartaElegida"></div>
+                    <div class="stats-carta" id="statsElegida"></div>
+                    <div class="acciones-jugada">
+                        <button type="button" class="btn-alb atk" data-accion="atk"><i class="fa-solid fa-khanda"></i> Atacar</button>
+                        <button type="button" class="btn-alb def" data-accion="def"><i class="fa-solid fa-shield-halved"></i> Defender</button>
+                        <button type="button" class="btn-alb pasar" data-accion="pasar" hidden><i class="fa-solid fa-forward"></i> Pasar</button>
+                    </div>
+                    <button type="button" class="btn-alb lleno" id="btnListo"><i class="fa-solid fa-check"></i> Listo</button>
+                    <div class="info-jugada" id="infoJugada" aria-live="polite"></div>
+                    <button type="button" class="btn-alb gris btn-piedad" id="btnPiedad">🏳️ Pedir piedad</button>
+                </aside>
+
+                <div class="tablero" id="tablero">
+                    <div class="ficha rival" id="fichaRival"></div>
+                    <div class="lado rival">
+                        <div class="rey-caja" id="reyRival"></div>
+                        <div class="vida" id="vidaRival"><span class="txt"></span><div class="barra-vida"><span></span></div></div>
+                    </div>
+                    <div class="dorso-rival" id="dorsoRival" hidden><div class="dorso"><img src="logo_torohax.png" alt=""></div><span>LISTO</span></div>
+                    <div class="centro" id="centro" aria-live="polite"></div>
+                    <div class="lado yo">
+                        <div class="rey-caja" id="reyYo"></div>
+                        <div class="vida" id="vidaYo"><span class="txt"></span><div class="barra-vida"><span></span></div></div>
+                    </div>
+                    <div class="ficha yo" id="fichaYo"></div>
+                    <button type="button" class="slot-especial" id="slotEspecial" aria-label="Elegir carta especial"></button>
+                    <div class="aviso-piedad" id="avisoPiedad" hidden>
+                        <p id="avisoPiedadTxt"></p>
+                        <div class="acciones">
+                            <button type="button" class="btn-alb menta" id="btnPiedadSi">Aceptar piedad</button>
+                            <button type="button" class="btn-alb rojo" id="btnPiedadNo">Rechazar</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="box historial" id="historial" hidden>
+                <h3><i class="fa-solid fa-scroll"></i> Lo que pasó</h3>
+                <div id="historialLista"><div class="vacio">Aún no se juega ninguna ronda.</div></div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Plantillas de las cartas: sus <defs> y el marco van aquí una sola vez (album.js) -->
+    <svg id="albDefs" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"></svg>
+
+    <div class="capa" id="capaEspecial" hidden role="dialog" aria-modal="true" aria-labelledby="capaEspecialTit">
+        <div class="capa-caja">
+            <button class="capa-cerrar" data-cerrar title="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+            <h3 id="capaEspecialTit">✨ Carta especial</h3>
+            <p id="capaEspecialTxt">Una por ronda, además de tu carta de jugador. Se gasta al usarla.</p>
+            <div class="grid-esp" id="gridEspeciales"></div>
+        </div>
+    </div>
+
+    <div class="capa" id="capaReglas" hidden role="dialog" aria-modal="true" aria-label="Reglas del duelo">
+        <div class="capa-caja reglas">
+            <button class="capa-cerrar" data-cerrar title="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+            <div id="reglasCuerpo">Cargando las reglas...</div>
+        </div>
+    </div>
+
+    <div class="capa" id="capaFinal" hidden role="dialog" aria-modal="true" aria-labelledby="finalTitulo">
+        <div class="capa-caja final-caja">
+            <div class="titulo" id="finalTitulo"></div>
+            <p id="finalTexto"></p>
+            <div class="acciones">
+                <button type="button" class="btn-alb gris" data-cerrar>Ver el tablero</button>
+                <a class="btn-alb lleno" href="album.html"><i class="fa-solid fa-book-open"></i> Ir al álbum</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="aviso-alb" id="avisoAlb" role="status"></div>
+
+    <script src="torohax-ui.js"></script>
+    <script src="header.js"></script>
+    <script src="sidebar.js"></script>
+    <script src="diseñador_bola.js"></script>
+    <script src="album.js" data-solo-cartas></script>
+    <script src="duelo.js"></script>
+</body>
+</html>

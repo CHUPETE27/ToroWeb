@@ -1447,6 +1447,13 @@
         setInterval(() => { tictac(); tictacRegalo(); }, 1000);
     }
 
+    function usarCatalogo(cat, videos) {
+        est.cat = cat;
+        est.videos = videos && videos.success && videos.videos && typeof videos.videos === 'object' ? videos.videos : {};
+        cat.rarezas.forEach((r, i) => { est.rarezas[r.id] = r; est.rango[r.id] = i; });
+        cat.cartas.forEach((c, i) => { est.porId.set(c.id, c); est.orden.set(c.id, i); });
+    }
+
     async function iniciar() {
         const cargando = $('#albCargando');
         try {
@@ -1458,10 +1465,7 @@
                 fetch(`${API}/api/album/cromaticas`).then(r => r.json()).catch(() => null)
             ]);
             if (!estado.success) throw new Error(estado.message || 'No se pudo cargar tu álbum.');
-            est.cat = cat;
-            est.videos = videos && videos.success && videos.videos && typeof videos.videos === 'object' ? videos.videos : {};
-            cat.rarezas.forEach((r, i) => { est.rarezas[r.id] = r; est.rango[r.id] = i; });
-            cat.cartas.forEach((c, i) => { est.porId.set(c.id, c); est.orden.set(c.id, i); });
+            usarCatalogo(cat, videos);
             const deSeccion = sec => cat.cartas.filter(c => seccionDe(c) === sec);
             Object.assign(est, { premios: deSeccion('premios'), especiales: deSeccion('especiales'), jugadores: deSeccion('jugadores'),
                 toromundial: deSeccion('toromundial'), cromaticas: deSeccion('toromatch'), stickers: deSeccion('stickers') });
@@ -1490,5 +1494,20 @@
         }
     }
 
+    // duelo.html dibuja las cartas con este mismo código: con data-solo-cartas en su <script> no se arma el álbum (necesita #albDefs)
+    if (document.currentScript && 'soloCartas' in document.currentScript.dataset) {
+        window.ToroCartas = {
+            async preparar() {
+                const [cat, videos] = await Promise.all([cargarCatalogo(), fetch(`${API}/api/album/cromaticas`).then(r => r.json()).catch(() => null)]);
+                usarCatalogo(cat, videos);
+                await cargarPlantillas();
+            },
+            // La figurita como en el álbum (con su sello EXCLUSIVA si su rareza ya no es la del catálogo)
+            carta: (cardId, rareza) => envolverCarta(cartaDe({ cardId, rareza }), rareza),
+            nombre: cardId => (est.porId.get(cardId) || {}).n || `#${cardId}`,
+            nombreRz, colorRz, reproducir
+        };
+        return;
+    }
     iniciar();
 })();

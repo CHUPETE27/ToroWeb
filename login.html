@@ -179,8 +179,11 @@
                     localStorage.setItem('toroHaxLoggedId', data.numericId);
                     localStorage.setItem('toroHaxToken', data.authToken);
                     
+                    // Si llegó desde otra página (duelo.html), vuelve a ella; solo una página de este sitio
+                    const volver = sessionStorage.getItem('toroHaxVolver') || '';
+                    sessionStorage.removeItem('toroHaxVolver');
                     setTimeout(() => {
-                        window.location.href = "perfil.html";
+                        window.location.href = /^[a-z_]+\.html(\?[a-z0-9=&_-]*)?$/i.test(volver) ? volver : "perfil.html";
                     }, 1500);
                 } 
                 else if (data.status === 'rejected') {
