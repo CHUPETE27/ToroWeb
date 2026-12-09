@@ -1043,6 +1043,12 @@
         const cont = $('#ofertas');
         cont.replaceChildren();
         const t = est.tienda;
+        const badge = $('#tiendaDescuento');
+        if (badge) {
+            const desc = t && Number(t.descuento) > 0 ? Number(t.descuento) : 0;
+            badge.hidden = !desc;
+            if (desc) badge.replaceChildren(crear('i', 'fa-solid fa-tag'), document.createTextNode(` Domingo −${desc}%`));
+        }
         if (!t || !t.ofertas || !t.ofertas.length) { cont.appendChild(crear('div', 'vacio', 'La tienda no está disponible ahora.')); return; }
         const comprada = est.estado.tiendaComprada;
         for (const o of t.ofertas) {
@@ -1057,7 +1063,9 @@
             if (comprada === o.key) { b.textContent = '✔ Comprada'; b.disabled = true; }
             else if (comprada) { b.textContent = 'Ya compraste hoy'; b.disabled = true; }
             else {
-                b.append(crear('i', 'fa-solid fa-coins'), document.createTextNode(` ${fmt(o.precio)}`));
+                b.append(crear('i', 'fa-solid fa-coins'));
+                if (o.descuento > 0 && o.precioBase > o.precio) b.append(crear('s', 'precio-antes', fmt(o.precioBase)));
+                b.append(document.createTextNode(` ${fmt(o.precio)}`));
                 b.addEventListener('click', () => comprarOferta(o, c, b));
             }
             box.append(carta, rz, b);
@@ -1067,7 +1075,8 @@
 
     async function comprarOferta(o, c, boton) {
         if (est.estado.torocoins < o.precio) return aviso(`No te alcanza: esta figurita cuesta ${fmt(o.precio)} ToroCoins.`, 'error');
-        const ok = await ThUI.confirm(`¿Comprar ${etiquetaCarta(c)} ${c.n} (${nombreRz(o.rareza)}) por ${fmt(o.precio)} ToroCoins? Solo puedes comprar una por día.`, { okText: 'Comprar' });
+        const extra = o.descuento > 0 ? ` (${o.descuento}% de descuento de domingo)` : '';
+        const ok = await ThUI.confirm(`¿Comprar ${etiquetaCarta(c)} ${c.n} (${nombreRz(o.rareza)}) por ${fmt(o.precio)} ToroCoins${extra}? Solo puedes comprar una por día.`, { okText: 'Comprar' });
         if (!ok) return;
         boton.disabled = true;
         const d = await pedirSeguro('/api/album/tienda/comprar', { slot: o.slot });

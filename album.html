@@ -252,10 +252,13 @@
         .tienda-cab p { margin: 0; color: var(--text-soft); font-size: .88rem; }
         .reloj { font: 600 1.05rem Oswald, sans-serif; background: rgba(0,0,0,.45); border: 1px solid #333; padding: 6px 12px; border-radius: 9px; letter-spacing: 1px; }
         .reloj i { color: var(--alb); margin-right: 6px; }
-        .ofertas { display: grid; grid-template-columns: repeat(3, minmax(0, 190px)); gap: 18px; justify-content: center; }
+        .ofertas { display: grid; grid-template-columns: repeat(5, minmax(0, 175px)); gap: 14px; justify-content: center; }
         .oferta { display: flex; flex-direction: column; gap: 9px; align-items: center; }
         .oferta .btn-alb { width: 100%; padding: 9px 8px; font-size: .85rem; }
+        .oferta .precio-antes { opacity: .65; font-size: .85em; font-weight: 600; }
         .oferta-rz { font: 600 .8rem Montserrat, sans-serif; letter-spacing: 1px; color: var(--c); }
+        .tienda-descuento { display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 2px 9px; border-radius: 999px; background: rgba(var(--mint-rgb), .18); border: 1px solid var(--mint); color: var(--mint); font: 800 .75rem Montserrat, sans-serif; letter-spacing: .5px; vertical-align: middle; }
+        .tienda-descuento[hidden] { display: none; }
         .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
         .chips button { padding: 8px 14px; border-radius: 20px; border: 1px solid #333; background: rgba(0,0,0,.4); color: #ccc; font-weight: 700; cursor: pointer; font-size: .85rem; }
         .chips button b { margin-left: 6px; color: var(--alb); }
@@ -400,7 +403,7 @@
             .carta.r-cromatica .carta-svg { animation: none; filter: hue-rotate(290deg); }
             .carta.r-legendaria, .sobre .foil, .apertura .sobre.esperando, .apertura .sobre.listo { animation: none; }
         }
-        @media (max-width: 1100px) { .alb { grid-template-columns: 210px minmax(0, 1fr); } .pagina { --gap: 8px; } }
+        @media (max-width: 1100px) { .alb { grid-template-columns: 210px minmax(0, 1fr); } .pagina { --gap: 8px; } .ofertas { grid-template-columns: repeat(3, minmax(0, 180px)); } }
         @media (max-width: 860px) {
             main.alb-main { padding-top: 80px; }
             .alb { grid-template-columns: minmax(0, 1fr); gap: 14px; }
@@ -436,6 +439,8 @@
             .hueco-num { font-size: 1.05rem; }
             .libro-buscar input { width: 110px; }
             .grid-figus { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+            .ofertas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            .ofertas .oferta:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); }
             .apertura .sobre { width: 170px; }
         }
     </style>
@@ -505,7 +510,7 @@
                 <div class="box tienda">
                     <h3><i class="fa-solid fa-store"></i> Tienda del día</h3>
                     <div class="tienda-cab">
-                        <p>Las mismas 3 figuritas para todos. Puedes comprar 1 por día.</p>
+                        <p>Las mismas 5 figuritas para todos. Puedes comprar 1 por día. <span class="tienda-descuento" id="tiendaDescuento" hidden><i class="fa-solid fa-tag" aria-hidden="true"></i> Domingo −20%</span></p>
                         <div class="reloj"><i class="fa-regular fa-clock"></i><span id="tiendaReloj">--:--:--</span></div>
                     </div>
                     <div class="ofertas" id="ofertas"></div>
