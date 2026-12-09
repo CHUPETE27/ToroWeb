@@ -197,6 +197,7 @@
         .hueco.pegando { opacity: .6; cursor: wait; }
         .hueco.lleno { border: none; background: none; box-shadow: none; }
         .hueco.lleno .carta { box-shadow: 0 4px 10px rgba(0,0,0,.5); }
+        .hueco-act { position: absolute; top: 4%; right: 4%; z-index: 3; width: 22px; height: 22px; border-radius: 50%; background: var(--mint); color: #05302a; display: flex; align-items: center; justify-content: center; font-size: .65rem; box-shadow: 0 2px 6px rgba(0,0,0,.65); pointer-events: none; }
         .hueco.lleno:hover .carta { transform: translateY(-3px) rotate(-1deg); transition: transform .2s; }
         .hueco.recien .carta { animation: pegada .7s cubic-bezier(.2,1.4,.4,1); }
         .hueco.recien::after { content: ''; position: absolute; inset: 0; border-radius: 8px; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.55) 48%, transparent 66%); background-size: 250% 100%; animation: brillo 1s .3s ease-out forwards; pointer-events: none; opacity: 0; }
@@ -341,6 +342,9 @@
         .capa-info h3 { margin: 0; font-family: Oswald, sans-serif; font-size: 1.5rem; letter-spacing: 1px; overflow-wrap: anywhere; }
         .capa-info .rz { font: 800 .85rem Montserrat, sans-serif; letter-spacing: 1px; color: var(--c); }
         .capa-info p { margin: 0; color: var(--text-soft); font-size: .9rem; line-height: 1.45; }
+        .aviso-rango { background: rgba(var(--mint-rgb), .1); border: 1px solid rgba(var(--mint-rgb), .45); border-radius: 10px; padding: 10px 12px; color: #d8f8ef; font-size: .86rem; line-height: 1.45; }
+        .aviso-rango i { color: var(--mint); margin-right: 6px; }
+        .aviso-rango b { color: #fff; }
         .variantes { display: flex; flex-wrap: wrap; gap: 8px; }
         .variantes button { padding: 7px 12px; border-radius: 9px; border: 1px solid #3a3a3a; background: rgba(0,0,0,.45); color: #ddd; font-weight: 700; font-size: .8rem; cursor: pointer; }
         .variantes button.activa { border-color: var(--c); color: #fff; }

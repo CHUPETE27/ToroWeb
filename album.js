@@ -383,9 +383,11 @@
     // ---------- Inventario (lo mismo que revisa bot.js) ----------
     const figuritas = () => est.estado.figuritas;
     const pegadaDe = cardId => est.estado.pegadas[cardId];
+    const sinActualizarDe = cardId => (est.estado.pegadasSinActualizar || {})[cardId];
     const variantes = cardId => figuritas().filter(f => f.cardId === cardId);
     const disponibles = f => f.cantidad - (pegadaDe(f.cardId) === f.key ? 1 : 0);
     const esExclusiva = f => { const c = est.porId.get(f.cardId); return !c || c.r !== f.rareza; };
+    const puedeActualizar = (c, f) => !!(c && !c.fantasma && est.porId.has(c.id) && f && pegadaDe(c.id) === f.key && f.rareza !== c.r && sinActualizarDe(c.id) !== f.key);
     const repetidas = f => (pegadaDe(f.cardId) ? disponibles(f) : f.cantidad - 1);
     // Sobre de bienvenida, del domingo o de los VIP por reclamar (regalos no viene con un backend anterior)
     const hayRegalo = () => { const g = est.estado.regalos; return !!g && !!(g.inicial || g.domingo || g.vip || g.vipCromatico); };
@@ -754,7 +756,15 @@
             const f = figuritas().find(x => x.key === pegada);
             h.classList.add('lleno');
             h.appendChild(envolverCarta(c, pegada.slice(pegada.indexOf(':') + 1), { rolOrigen: f && f.rolOrigen }));
-            h.title = `${etiquetaCarta(c)} ${c.n}`;
+            if (f && puedeActualizar(c, f)) {
+                const act = crear('span', 'hueco-act');
+                act.setAttribute('aria-hidden', 'true');
+                act.appendChild(crear('i', 'fa-solid fa-arrows-rotate'));
+                h.appendChild(act);
+                h.title = `${etiquetaCarta(c)} ${c.n} · Nuevo rango disponible (${nombreRz(c.r)})`;
+            } else {
+                h.title = `${etiquetaCarta(c)} ${c.n}`;
+            }
         } else {
             h.append(crear('span', 'hueco-num', c.id), crear('span', 'hueco-nom', c.n));
             if (esPremio(c)) h.appendChild(crear('span', 'hueco-nom', c.s));
@@ -975,7 +985,23 @@
                 botones.appendChild(b);
                 if (pegada) info.appendChild(crear('p', null, 'La versión que está pegada vuelve a tus figuritas y queda libre para cambiar o vender.'));
             } else if (f && pegada === f.key) {
-                botones.appendChild(crear('span', 'tag-pegada', '✔ Pegada en el álbum (no se despega)'));
+                if (puedeActualizar(c, f)) {
+                    const boxRango = crear('div', 'aviso-rango');
+                    boxRango.append(
+                        crear('i', 'fa-solid fa-arrows-rotate'),
+                        document.createTextNode('Esta figurita pegada cambió de rango a '),
+                        crear('b', null, nombreRz(c.r)),
+                        document.createTextNode('. Puedes cambiar solo la copia pegada al nuevo rango o mantenerla como EXCLUSIVA.')
+                    );
+                    info.appendChild(boxRango);
+                    const bAct = crear('button', 'btn-alb lleno');
+                    bAct.type = 'button';
+                    bAct.append(crear('i', 'fa-solid fa-arrows-rotate'), document.createTextNode(` Cambiar a ${nombreRz(c.r)}`));
+                    bAct.addEventListener('click', () => actualizarPegada(c, f, bAct));
+                    botones.appendChild(bAct);
+                } else {
+                    botones.appendChild(crear('span', 'tag-pegada', '✔ Pegada en el álbum (no se despega)'));
+                }
             } else if (f && !enAlbum) {
                 info.appendChild(crear('p', null, 'Esta figurita ya no tiene espacio en el álbum, pero la puedes cambiar o vender.'));
             }
@@ -1010,6 +1036,29 @@
         cerrarCapa();
         refrescarHueco(c.id, true);
         aviso('✅ ¡Figurita pegada!', 'ok');
+    }
+
+    async function actualizarPegada(c, f, boton) {
+        const rep = f.cantidad - 1;
+        const extraRep = rep > 0 ? ` Solo cambiará la copia pegada; tus otras ${rep} copia${rep === 1 ? '' : 's'} repetida${rep === 1 ? '' : 's'} seguirán siendo exclusivas.` : '';
+        const ok = await ThUI.confirm(
+            `¿Cambiar tu figurita pegada ${etiquetaCarta(c)} ${c.n} de ${nombreRz(f.rareza)} (EXCLUSIVA) al nuevo rango ${nombreRz(c.r)}? Esta acción no se puede deshacer.${extraRep}`,
+            { okText: `Cambiar a ${nombreRz(c.r)}` }
+        );
+        if (!ok) return;
+        boton.disabled = true;
+        const d = await pedirSeguro('/api/album/actualizar-pegada', { cardId: c.id });
+        if (!d.success) {
+            boton.disabled = false;
+            return aviso(d.message || 'No se pudo cambiar el rango.', 'error');
+        }
+        est.estado = d;
+        pintarDatos();
+        sonido.pegar();
+        refrescarHueco(c.id, true);
+        if (est.vista === 'figuritas') pintarFiguritas();
+        abrirCapaCarta(c, { key: d.nuevaKey });
+        aviso(`✅ ¡Figurita actualizada a ${nombreRz(c.r)}!`, 'ok');
     }
 
     // La carta grande vuela hasta su espacio en el álbum
