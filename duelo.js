@@ -87,14 +87,88 @@
         }
     }
 
-    // ---------- Texto con el formato de Discord (**negrita**, `código`, \escapes), siempre como texto ----------
+    // ---------- Iconos Font Awesome (reemplaza también los emojis que llegan del backend/Discord) ----------
+    const ico = (nombre, color, estilo = 'fa-solid') => {
+        const i = crear('i', `${estilo} ${nombre} dl-ico${color ? ` ${color}` : ''}`);
+        i.setAttribute('aria-hidden', 'true');
+        return i;
+    };
+    const ponerPartes = (el, ...partes) => {
+        el.replaceChildren(...partes.filter(x => x != null && x !== '').map(x => (typeof x === 'string' ? document.createTextNode(x) : x)));
+        return el;
+    };
+    // Claves sin U+FE0F para coincidir con o sin selector de variación
+    const ICONOS_EMOJI = {
+        '\u2694': ['fa-khanda', 'ico-atk'],           // ⚔️
+        '\u{1F6E1}': ['fa-shield-halved', 'ico-def'], // 🛡️
+        '\u2764': ['fa-heart', 'ico-vida'],           // ❤️
+        '\u{1F451}': ['fa-crown', 'ico-oro'],         // 👑
+        '\u{1F3C6}': ['fa-trophy', 'ico-oro'],        // 🏆
+        '\u2728': ['fa-wand-sparkles', 'ico-oro'],    // ✨
+        '\u267B': ['fa-arrows-rotate', 'ico-menta'],  // ♻️
+        '\u{1F4AB}': ['fa-face-dizzy', 'ico-oro'],    // 💫
+        '\u{1F634}': ['fa-moon', 'ico-suave'],        // 😴
+        '\u23ED': ['fa-forward', 'ico-oro'],          // ⏭️
+        '\u{1F300}': ['fa-wind', 'ico-def'],          // 🌀
+        '\u21A9': ['fa-reply', 'ico-atk'],            // ↩️
+        '\u{1F4A5}': ['fa-burst', 'ico-atk'],         // 💥
+        '\u{1F9E4}': ['fa-hand', 'ico-def'],          // 🧤
+        '\u{1F91D}': ['fa-handshake', 'ico-menta'],   // 🤝
+        '\u{1F4DC}': ['fa-scroll', 'ico-oro'],        // 📜
+        '\u{1F455}': ['fa-shirt', 'ico-def'],         // 👕
+        '\u{1F5FA}': ['fa-map', 'ico-menta'],         // 🗺️
+        '\u2B50': ['fa-star', 'ico-oro'],             // ⭐
+        '\u{1F3AC}': ['fa-film', 'ico-croma'],        // 🎬
+        '\u{1F3F7}': ['fa-tag', 'ico-croma'],         // 🏷️
+        '\u{1F3F3}': ['fa-flag', 'ico-suave'],        // 🏳️
+        '\u23F3': ['fa-hourglass-half', 'ico-def'],   // ⏳
+        '\u231B': ['fa-hourglass-end', 'ico-oro'],    // ⌛
+        '\u23F0': ['fa-clock', 'ico-oro'],            // ⏰
+        '\u26A0': ['fa-triangle-exclamation', 'ico-oro'], // ⚠️
+        '\u{1F6AB}': ['fa-ban', 'ico-atk'],           // 🚫
+        '\u2705': ['fa-circle-check', 'ico-menta'],   // ✅
+        '\u274C': ['fa-circle-xmark', 'ico-atk'],     // ❌
+        '\u2716': ['fa-xmark', 'ico-suave'],          // ✖
+        '\u{1F4B0}': ['fa-coins', 'ico-oro'],         // 💰
+        '\u{1F0CF}': ['fa-layer-group', 'ico-def'],   // 🃏
+        '\u{1F3C1}': ['fa-flag-checkered', 'ico-oro'],// 🏁
+        '\u{1F480}': ['fa-skull', 'ico-atk'],         // 💀
+        '\u{1F608}': ['fa-fire', 'ico-atk'],          // 😈
+        '\u{1FAF5}': ['fa-user', 'ico-menta'],        // 🫵
+        '\u{1F4D6}': ['fa-book-open', 'ico-def'],     // 📖
+        '\u{1F310}': ['fa-globe', 'ico-def'],         // 🌐
+        '\u{1F4AC}': ['fa-comments', 'ico-def'],      // 💬
+        '\u{1F50E}': ['fa-magnifying-glass', 'ico-def'] // 🔎
+    };
+    const RE_EMOJI = new RegExp(`(${Object.keys(ICONOS_EMOJI).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\uFE0F?`, 'gu');
+    function agregarConIconos(el, texto) {
+        const t = String(texto || '');
+        let ult = 0;
+        RE_EMOJI.lastIndex = 0;
+        for (let m; (m = RE_EMOJI.exec(t)); ) {
+            if (m.index > ult) el.appendChild(document.createTextNode(t.slice(ult, m.index)));
+            const par = ICONOS_EMOJI[m[1]];
+            if (par) el.appendChild(ico(par[0], par[1]));
+            ult = RE_EMOJI.lastIndex;
+        }
+        if (ult < t.length) el.appendChild(document.createTextNode(t.slice(ult)));
+        return el;
+    }
+    function ponerTexto(el, texto) {
+        el.replaceChildren();
+        return agregarConIconos(el, texto);
+    }
+
+    // ---------- Texto con el formato de Discord (**negrita**, `código`, \escapes), siempre como texto + iconos FA ----------
     function ponerMd(el, texto) {
         el.replaceChildren();
         const t = String(texto || '');
         let buf = '', negrita = false, codigo = false;
         const soltar = () => {
             if (!buf) return;
-            el.appendChild(negrita || codigo ? crear(codigo ? 'code' : 'b', null, buf) : document.createTextNode(buf));
+            if (codigo) el.appendChild(crear('code', null, buf));
+            else if (negrita) el.appendChild(agregarConIconos(crear('b'), buf));
+            else agregarConIconos(el, buf);
             buf = '';
         };
         for (let i = 0; i < t.length; i++) {
@@ -181,10 +255,12 @@
 
     // ---------- Avisos ----------
     let avisoTimer = null;
-    function aviso(msg, tipo) {
+    function aviso(msg, tipo, icono) {
         if (!msg) return;
         const el = $('#avisoAlb');
-        el.textContent = msg;
+        el.replaceChildren();
+        if (icono) el.appendChild(icono);
+        agregarConIconos(el, msg);
         el.className = `aviso-alb ver ${tipo || ''}`;
         clearTimeout(avisoTimer);
         avisoTimer = setTimeout(() => { el.className = 'aviso-alb'; }, 4200);
@@ -193,8 +269,8 @@
         $('#dlCargando').hidden = true;
         ['#vApuesta', '#vReyes', '#vJuego', '#historial'].forEach(s => { $(s).hidden = true; });
         $('#vEspera').hidden = false;
-        $('#esperaTitulo').textContent = '🃏 Duelo de cartas';
-        $('#esperaTexto').textContent = `${limpiar(msg || 'Este duelo no está disponible.')} Para jugar uno, usa /duelo en el Discord de ToroHax y elige jugarlo en la página.`;
+        ponerPartes($('#esperaTitulo'), ico('fa-layer-group', 'ico-def'), ' Duelo de cartas');
+        ponerTexto($('#esperaTexto'), `${limpiar(msg || 'Este duelo no está disponible.')} Para jugar uno, usa /duelo en el Discord de ToroHax y elige jugarlo en la página.`);
     }
 
     // ---------- Cartas ----------
@@ -231,7 +307,7 @@
                 if (antes && antes.juego) { est.animando = true; try { await animarRonda(antes, d); } finally { est.animando = false; } }
                 agregarHistorial(u);
             }
-            if (antes && antes.piedad === antes.yo && d.piedad < 0 && d.estado === 'jugando') aviso(`😈 ${d.lados[1 - d.yo].nombre} no tuvo piedad: el duelo sigue.`, 'error');
+            if (antes && antes.piedad === antes.yo && d.piedad < 0 && d.estado === 'jugando') aviso(`${d.lados[1 - d.yo].nombre} no tuvo piedad: el duelo sigue.`, 'error', ico('fa-fire', 'ico-atk'));
             est.d = d;
             pintar();
         }
@@ -242,14 +318,20 @@
         if (!d) return;
         $('#dlCargando').hidden = true;
         $('#dlCab').hidden = false;
-        $('#dlVs').textContent = `${d.lados[0].nombre} 🆚 ${d.lados[1].nombre}`;
+        ponerPartes($('#dlVs'), d.lados[0].nombre, crear('span', 'dl-vs-sep', 'VS'), d.lados[1].nombre);
         const fase = ['apuesta', 'iniciando'].includes(d.estado) ? 'apuesta' : ['reyes', 'revelando'].includes(d.estado) ? 'reyes' : d.juego ? 'juego' : 'espera';
         $('#vEspera').hidden = fase !== 'espera';
         $('#vApuesta').hidden = fase !== 'apuesta';
         $('#vReyes').hidden = fase !== 'reyes';
         $('#vJuego').hidden = fase !== 'juego';
         $('#historial').hidden = fase !== 'juego';
-        $('#dlFase').textContent = { apuesta: '💰 Apuesta', reyes: '👑 Reyes', juego: d.final ? '🏁 Terminado' : `🃏 Ronda ${d.juego ? d.juego.ronda : ''}`, espera: d.final ? '🏁 Terminado' : '⏳ Esperando' }[fase];
+        const faseInfo = {
+            apuesta: [ico('fa-coins', 'ico-oro'), ' Apuesta'],
+            reyes: [ico('fa-crown', 'ico-oro'), ' Reyes'],
+            juego: d.final ? [ico('fa-flag-checkered', 'ico-oro'), ' Terminado'] : [ico('fa-layer-group', 'ico-def'), ` Ronda ${d.juego ? d.juego.ronda : ''}`],
+            espera: d.final ? [ico('fa-flag-checkered', 'ico-oro'), ' Terminado'] : [ico('fa-hourglass-half', 'ico-def'), ' Esperando']
+        }[fase];
+        ponerPartes($('#dlFase'), ...faseInfo);
         if (fase === 'apuesta') pintarApuesta();
         else if (fase === 'reyes') pintarReyes();
         else if (fase === 'juego') pintarJuego();
@@ -260,7 +342,7 @@
 
     function pintarEspera() {
         const d = est.d;
-        $('#esperaTitulo').textContent = d.final ? '🏁 Fin del duelo' : '🃏 Duelo de cartas';
+        ponerPartes($('#esperaTitulo'), d.final ? ico('fa-flag-checkered', 'ico-oro') : ico('fa-layer-group', 'ico-def'), d.final ? ' Fin del duelo' : ' Duelo de cartas');
         if (d.final) return ponerMd($('#esperaTexto'), d.final.texto);
         $('#esperaTexto').textContent = d.estado === 'reto'
             ? `Esperando que ${d.lados[1].nombre} acepte el duelo en Discord.` : 'Preparando el duelo…';
@@ -275,28 +357,36 @@
         });
         const p = $('#propuesta');
         p.hidden = !ap;
-        if (ap) p.replaceChildren(document.createTextNode(`💰 ${ap.lado === yo ? 'Propusiste' : `${d.lados[ap.lado].nombre} propone`} `),
-            crear('b', null, `${fmt(ap.monto)} ToroCoins`), document.createTextNode(` cada uno (pozo de ${fmt(ap.monto * 2)}).${ap.lado === yo ? ` Esperando que ${d.lados[rv].nombre} acepte.` : ''}`));
+        if (ap) ponerPartes(p, ico('fa-coins', 'ico-oro'), ` ${ap.lado === yo ? 'Propusiste' : `${d.lados[ap.lado].nombre} propone`} `,
+            crear('b', null, `${fmt(ap.monto)} ToroCoins`), ` cada uno (pozo de ${fmt(ap.monto * 2)}).${ap.lado === yo ? ` Esperando que ${d.lados[rv].nombre} acepte.` : ''}`);
         const inp = $('#montoApuesta');
         inp.min = d.minimo;
         inp.placeholder = `Mínimo ${fmt(d.minimo)}`;
         const ok = $('#btnAceptarApuesta');
         ok.hidden = !ap || ap.lado === yo;
-        if (ap) ok.textContent = `✅ Aceptar ${fmt(ap.monto)} ToroCoins`;
+        if (ap) ponerPartes(ok, ico('fa-circle-check'), ` Aceptar ${fmt(ap.monto)} ToroCoins`);
         document.querySelectorAll('#vApuesta button, #montoApuesta').forEach(b => { b.disabled = guardando || est.enviando; });
-        if (guardando) { p.hidden = false; p.textContent = '⏳ Guardando la apuesta…'; }
+        if (guardando) { p.hidden = false; ponerPartes(p, ico('fa-hourglass-half', 'ico-def'), ' Guardando la apuesta…'); }
     }
 
     // ---------- Reyes ----------
     function pintarReyes() {
         const d = est.d, yo = d.yo, rv = 1 - yo;
-        $('#reyesTexto').textContent = `💰 Apuesta guardada: ${fmt(d.monto)} ToroCoins cada uno (pozo de ${fmt(d.monto * 2)}). Elige en secreto una carta de jugador repetida: su vida sale de las atajadas y recuperaciones del jugador, y su rareza multiplica el ataque y la defensa de tus otras cartas. Si pierdes, el ganador se lleva esta copia.`;
-        $('#reyRivalEstado').textContent = d.estado === 'revelando' ? '⏳ Revelando los Reyes…' : `${d.lados[rv].eligio ? '✅' : '⏳'} ${d.lados[rv].nombre} ${d.lados[rv].eligio ? 'ya eligió su Rey' : 'está eligiendo'}`;
+        ponerPartes($('#reyesTexto'), ico('fa-coins', 'ico-oro'), ` Apuesta guardada: ${fmt(d.monto)} ToroCoins cada uno (pozo de ${fmt(d.monto * 2)}). Elige en secreto una carta de jugador repetida: su vida sale de las atajadas y recuperaciones del jugador, y su rareza multiplica el ataque y la defensa de tus otras cartas. Si pierdes, el ganador se lleva esta copia.`);
+        ponerPartes($('#reyRivalEstado'), d.estado === 'revelando' ? ico('fa-hourglass-half', 'ico-def') : d.lados[rv].eligio ? ico('fa-circle-check', 'ico-menta') : ico('fa-hourglass-half', 'ico-def'),
+            d.estado === 'revelando' ? ' Revelando los Reyes…' : ` ${d.lados[rv].nombre} ${d.lados[rv].eligio ? 'ya eligió su Rey' : 'está eligiendo'}`);
         const grid = $('#gridReyes');
         if (!d.reyes) { grid.replaceChildren(crear('div', 'vacio', 'Cargando tus cartas…')); $('#btnMasReyes').hidden = true; return; }
         const q = norm($('#buscarRey').value).replace(/^#/, '');
         const lista = d.reyes.filter(r => !q || norm(r.nombre).includes(q) || r.cardId === q);
-        if (!lista.length) { grid.replaceChildren(crear('div', 'vacio', d.reyes.length ? 'Ninguna carta coincide.' : '⚠️ Ya no tienes cartas de jugador repetidas: cancela el duelo.')); $('#btnMasReyes').hidden = true; return; }
+        if (!lista.length) {
+            const vacio = crear('div', 'vacio');
+            if (d.reyes.length) vacio.textContent = 'Ninguna carta coincide.';
+            else ponerPartes(vacio, ico('fa-triangle-exclamation', 'ico-oro'), ' Ya no tienes cartas de jugador repetidas: cancela el duelo.');
+            grid.replaceChildren(vacio);
+            $('#btnMasReyes').hidden = true;
+            return;
+        }
         const clave = `${q}|${est.verReyes}|${d.miRey}|${d.estado}|${lista.length}`;
         if (grid.dataset.clave !== clave) {
             grid.dataset.clave = clave;
@@ -306,7 +396,7 @@
                 b.disabled = d.estado !== 'reyes';
                 b.setAttribute('aria-pressed', String(r.key === d.miRey));
                 b.appendChild(C.carta(r.cardId, r.rareza));
-                b.appendChild(crear('span', 'stats', `❤️ ${fmt(r.stats.vida)} · ⚔️ ${fmt(r.stats.atk)} · 🛡️ ${fmt(r.stats.def)}${r.n > 1 ? ` · ×${r.n}` : ''}`));
+                b.appendChild(ponerPartes(crear('span', 'stats'), ico('fa-heart', 'ico-vida'), `${fmt(r.stats.vida)} · `, ico('fa-khanda', 'ico-atk'), `${fmt(r.stats.atk)} · `, ico('fa-shield-halved', 'ico-def'), `${fmt(r.stats.def)}${r.n > 1 ? ` · ×${r.n}` : ''}`));
                 b.addEventListener('click', () => { if (r.key !== est.d.miRey) { sonido.elegir(); accion({ accion: 'rey', key: r.key }, b); } });
                 return b;
             }));
@@ -329,17 +419,24 @@
     }
     function pintarFicha(el, d, i) {
         const L = d.juego.lados[i], l = d.lados[i], esYo = i === d.yo, jugando = d.estado === 'jugando';
-        const estado = d.final ? '' : L.aturdido ? '💫 Aturdido: no juega esta ronda' : !jugando ? '⏳ Resolviendo…' : l.listo ? '✅ Listo' : '⏳ Armando su jugada';
-        el.replaceChildren(crear('b', null, `${esYo ? '🫵 ' : ''}${l.nombre}`),
-            crear('span', 'st', `👑 ${L.rey.nombre}${L.rey.exclusiva ? ' · EXCLUSIVA' : ''}`),
-            crear('span', 'st extra', `✨ ${pasivaTexto(L)}`), crear('span', 'st extra', `🃏 ${L.cartas} de jugador · ⚔️ Rey ${fmt(L.rey.atk)}`));
-        if (estado) el.appendChild(crear('span', l.listo && !L.aturdido ? 'listo' : 'st', estado));
+        const estado = d.final ? null
+            : L.aturdido ? [ico('fa-face-dizzy', 'ico-oro'), ' Aturdido: no juega esta ronda']
+            : !jugando ? [ico('fa-hourglass-half', 'ico-def'), ' Resolviendo…']
+            : l.listo ? [ico('fa-circle-check', 'ico-menta'), ' Listo']
+            : [ico('fa-hourglass-half', 'ico-def'), ' Armando su jugada'];
+        el.replaceChildren(
+            ponerPartes(crear('b'), esYo ? ico('fa-user', 'ico-menta') : null, l.nombre),
+            ponerPartes(crear('span', 'st'), ico('fa-crown', 'ico-oro'), `${L.rey.nombre}${L.rey.exclusiva ? ' · EXCLUSIVA' : ''}`),
+            ponerPartes(crear('span', 'st extra'), ico('fa-wand-sparkles', 'ico-oro'), pasivaTexto(L)),
+            ponerPartes(crear('span', 'st extra'), ico('fa-layer-group', 'ico-def'), `${L.cartas} de jugador · `, ico('fa-khanda', 'ico-atk'), `Rey ${fmt(L.rey.atk)}`)
+        );
+        if (estado) el.appendChild(ponerPartes(crear('span', l.listo && !L.aturdido ? 'listo' : 'st'), ...estado));
     }
     function pintarRey(caja, L) {
         ponerCarta(caja, L.rey.cardId, L.rey.rareza);
         if (!$('.corona', caja)) caja.appendChild(crear('i', 'fa-solid fa-crown corona'));
         const estrellas = $('.estrellas', caja);
-        if (L.aturdido && !estrellas) caja.appendChild(crear('span', 'estrellas', '💫'));
+        if (L.aturdido && !estrellas) caja.appendChild(ponerPartes(crear('span', 'estrellas'), ico('fa-star', 'ico-oro')));
         if (!L.aturdido && estrellas) estrellas.remove();
         caja.classList.toggle('ko', L.rey.vida <= 0);
     }
@@ -353,7 +450,7 @@
         $('#dorsoRival').hidden = !(d.estado === 'jugando' && d.lados[rv].listo && !g.lados[rv].aturdido);
         const piedad = $('#avisoPiedad');
         piedad.hidden = !(d.estado === 'jugando' && d.piedad === rv);
-        if (!piedad.hidden) $('#avisoPiedadTxt').textContent = `🏳️ ${d.lados[rv].nombre} pide piedad: si aceptas, cada uno recupera su apuesta y su Rey.`;
+        if (!piedad.hidden) ponerPartes($('#avisoPiedadTxt'), ico('fa-flag', 'ico-oro'), ` ${d.lados[rv].nombre} pide piedad: si aceptas, cada uno recupera su apuesta y su Rey.`);
         pintarMano();
     }
 
@@ -379,7 +476,7 @@
         const carta = op.rey ? 'tu Rey' : (op.cartas.find(c => c.valor === s.carta) || {}).nombre;
         const e = especialDe(op, s.especial);
         const quees = { atk: 'Atacas', def: 'Defiendes', pasar: 'Pasas' }[s.accion];
-        return [quees ? `${quees}${s.accion === 'pasar' ? '' : ` con **${carta || '…'}**`}` : 'Elige si atacas o defiendes', e ? `✨ **${e.nombre}**: ${e.detalle}` : ''].filter(Boolean).join('. ') + '.';
+        return [quees ? `${quees}${s.accion === 'pasar' ? '' : ` con **${carta || '…'}**`}` : 'Elige si atacas o defiendes', e ? `\u2728 **${e.nombre}**: ${e.detalle}` : ''].filter(Boolean).join('. ') + '.';
     }
     function pintarMano() {
         const d = est.d, g = d.juego, yo = d.yo, op = g.opciones, s = jugadaActual();
@@ -389,10 +486,26 @@
         const caja = $('#cartaElegida'), stats = $('#statsElegida');
         const c = op && !op.rey && op.cartas.find(x => x.valor === s.carta);
         const jugada = !op && d.lados[yo].listo && !d.final && est.miCarta; // ya marcó Listo: la carta que juega
-        if (jugada) { caja.className = 'elegida'; ponerCarta(caja, jugada.cardId, jugada.rareza); stats.replaceChildren(crear('span', null, jugada.texto)); }
-        else if (op && op.rey) { caja.className = 'elegida'; ponerCarta(caja, g.lados[yo].rey.cardId, g.lados[yo].rey.rareza); stats.replaceChildren(crear('span', null, `⚔️ ${fmt(g.lados[yo].rey.atk)}`), crear('span', null, '👑 Tu Rey')); }
-        else if (c) { caja.className = 'elegida'; ponerCarta(caja, c.cardId, c.rareza); stats.replaceChildren(crear('span', null, `⚔️ ${fmt(c.atk)}`), crear('span', null, `🛡️ ${fmt(c.def)}`)); }
-        else { caja.className = 'elegida vacia'; caja.dataset.carta = ''; caja.textContent = d.final ? '🏁' : activo ? 'Elige una carta' : '🃏'; stats.replaceChildren(); }
+        if (jugada) {
+            caja.className = 'elegida';
+            ponerCarta(caja, jugada.cardId, jugada.rareza);
+            stats.replaceChildren(ponerPartes(crear('span'), ico(jugada.ico, jugada.col), jugada.texto));
+        } else if (op && op.rey) {
+            caja.className = 'elegida';
+            ponerCarta(caja, g.lados[yo].rey.cardId, g.lados[yo].rey.rareza);
+            stats.replaceChildren(ponerPartes(crear('span'), ico('fa-khanda', 'ico-atk'), fmt(g.lados[yo].rey.atk)), ponerPartes(crear('span'), ico('fa-crown', 'ico-oro'), 'Tu Rey'));
+        } else if (c) {
+            caja.className = 'elegida';
+            ponerCarta(caja, c.cardId, c.rareza);
+            stats.replaceChildren(ponerPartes(crear('span'), ico('fa-khanda', 'ico-atk'), fmt(c.atk)), ponerPartes(crear('span'), ico('fa-shield-halved', 'ico-def'), fmt(c.def)));
+        } else {
+            caja.className = 'elegida vacia';
+            caja.dataset.carta = '';
+            if (d.final) ponerPartes(caja, ico('fa-flag-checkered', 'ico-oro'));
+            else if (activo) caja.textContent = 'Elige una carta';
+            else ponerPartes(caja, ico('fa-layer-group', 'ico-def'));
+            stats.replaceChildren();
+        }
         const btn = $('#btnCartas');
         btn.disabled = !activo || !!op.rey;
         btn.firstChild.textContent = op && op.rey ? 'Sin cartas de jugador ' : `Cartas${op ? ` (${op.cartas.reduce((n, x) => n + x.n, 0)})` : ''} `;
@@ -409,23 +522,25 @@
         // Lo que pasa
         const info = $('#infoJugada');
         if (d.final) info.textContent = '';
-        else if (g.lados[yo].aturdido) info.textContent = '💫 Estás aturdido: esta ronda no juegas.';
-        else if (d.lados[yo].listo) ponerMd(info, `✅ **Listo.** ${est.miJugada || ''} Esperando a tu rival.`);
-        else if (d.estado !== 'jugando') info.textContent = '⏳ Resolviendo la ronda…';
+        else if (g.lados[yo].aturdido) ponerPartes(info, ico('fa-face-dizzy', 'ico-oro'), ' Estás aturdido: esta ronda no juegas.');
+        else if (d.lados[yo].listo) ponerMd(info, `\u2705 **Listo.** ${est.miJugada || ''} Esperando a tu rival.`);
+        else if (d.estado !== 'jugando') ponerPartes(info, ico('fa-hourglass-half', 'ico-def'), ' Resolviendo la ronda…');
         else ponerMd(info, op ? textoJugada(op, s) : '');
         const piedad = $('#btnPiedad');
         piedad.disabled = d.estado !== 'jugando' || d.piedad >= 0 || !!d.final;
-        piedad.textContent = d.piedad === yo ? '🏳️ Pediste piedad…' : '🏳️ Pedir piedad';
+        ponerPartes(piedad, ico('fa-flag', null, 'fa-regular'), d.piedad === yo ? ' Pediste piedad…' : ' Pedir piedad');
     }
     function pintarEspecial(op, s, activo) {
         const slot = $('#slotEspecial'), e = especialDe(op, s.especial);
-        slot.disabled = !activo || !op.especiales.length;
-        const k = e ? `${e.valor}|${s.objetivo}` : `vacio|${slot.disabled}`;
+        const hayBloq = !!(op && op.bloqueadas && op.bloqueadas.length);
+        const hayAlguna = !!(op && (op.especiales.length || hayBloq));
+        slot.disabled = !activo || !hayAlguna;
+        const k = e ? `${e.valor}|${s.objetivo}` : `vacio|${slot.disabled}|${op ? op.especiales.length : 0}|${hayBloq ? 1 : 0}`;
         if (slot.dataset.k === k) return;
         slot.dataset.k = k;
         if (!e) {
             const v = crear('div', 'vacio');
-            v.append(crear('i', 'fa-solid fa-wand-sparkles'), document.createTextNode(activo && !op.especiales.length ? 'Sin especiales' : 'Especial'));
+            v.append(crear('i', 'fa-solid fa-wand-sparkles'), document.createTextNode(activo && !hayAlguna ? 'Sin especiales' : 'Especial'));
             slot.replaceChildren(v);
             slot.title = 'Elegir carta especial';
             return;
@@ -436,7 +551,7 @@
         slot.title = `${e.nombre}: ${e.detalle}`;
     }
 
-    // Lista de cartas ("Cartas ▾")
+    // Lista de cartas ("Cartas")
     function abrirLista() {
         const op = est.d.juego.opciones, lista = $('#listaCartas');
         if (!op || op.rey) return;
@@ -447,7 +562,8 @@
             b.setAttribute('aria-selected', String(c.valor === est.sel.carta));
             const punto = crear('span', 'punto');
             punto.style.background = C.colorRz(c.rareza);
-            b.append(punto, crear('span', 'nom', `${c.nombre}${c.n > 1 ? ` ×${c.n}` : ''}${c.clase === 'ideal' ? ' · 7 Ideal' : ''}`), crear('span', 'num', `⚔️ ${fmt(c.atk)} · 🛡️ ${fmt(c.def)}`));
+            b.append(punto, crear('span', 'nom', `${c.nombre}${c.n > 1 ? ` ×${c.n}` : ''}${c.clase === 'ideal' ? ' · 7 Ideal' : ''}`),
+                ponerPartes(crear('span', 'num'), ico('fa-khanda', 'ico-atk'), `${fmt(c.atk)} · `, ico('fa-shield-halved', 'ico-def'), fmt(c.def)));
             b.addEventListener('click', () => { est.sel.carta = c.valor; sonido.elegir(); cerrarLista(); pintarMano(); });
             return b;
         }));
@@ -465,20 +581,28 @@
         if (!op) return;
         const grid = $('#gridEspeciales'), capa = $('#capaEspecial');
         const e = paso === 'objetivo' && especialDe(op, est.sel.especial);
-        $('#capaEspecialTit').textContent = e ? `♻️ ${e.nombre}: ¿qué carta recupera?` : '✨ Carta especial';
+        ponerPartes($('#capaEspecialTit'), e ? ico('fa-arrows-rotate', 'ico-menta') : ico('fa-wand-sparkles', 'ico-oro'),
+            e ? ` ${e.nombre}: ¿qué carta recupera?` : ' Carta especial');
         $('#capaEspecialTxt').textContent = e ? 'Elige una carta gastada en una ronda anterior.' : 'Una por ronda, además de tu carta de jugador. Se gasta al usarla.';
-        const opcion = (cartas, titulo, detalle, activa, alElegir) => {
-            const b = crear('button', `op-esp${activa ? ' activa' : ''}`);
+        const opcion = (cartas, titulo, detalle, activa, alElegir, extra = {}) => {
+            const b = crear('button', `op-esp${activa ? ' activa' : ''}${extra.bloqueada ? ' bloqueada' : ''}`);
             b.type = 'button';
-            if (cartas) b.appendChild(partes(cartas)); else b.appendChild(crear('div', 'ninguna', '✖'));
+            if (extra.bloqueada) b.disabled = true;
+            if (cartas) b.appendChild(partes(cartas));
+            else b.appendChild(ponerPartes(crear('div', 'ninguna'), ico(extra.icono || 'fa-xmark', 'ico-suave')));
             b.append(crear('b', null, titulo));
-            if (detalle) b.append(crear('small', null, detalle));
-            b.addEventListener('click', alElegir);
+            if (detalle) b.appendChild(crear('small', null, detalle));
+            if (extra.motivo) b.appendChild(ponerPartes(crear('span', 'motivo-bloq'), ico('fa-lock', 'ico-oro'), extra.motivo));
+            if (alElegir && !extra.bloqueada) b.addEventListener('click', alElegir);
             return b;
         };
-        if (e) grid.replaceChildren(...e.objetivos.map(o => opcion([{ cardId: o.cardId, rareza: o.rareza }], `${o.nombre}${o.n > 1 ? ` ×${o.n}` : ''}`, '', o.valor === est.sel.objetivo,
-            () => { est.sel.objetivo = o.valor; sonido.elegir(); cerrarCapa(capa); pintarMano(); })));
-        else grid.replaceChildren(opcion(null, 'Ninguna', 'Juegas solo tu carta.', !est.sel.especial, () => { Object.assign(est.sel, { especial: null, objetivo: null }); cerrarCapa(capa); pintarMano(); }),
+        if (e) grid.replaceChildren(
+            opcion(null, 'Cambiar especial', 'Volver a tus cartas especiales.', false, () => abrirEspeciales(null), { icono: 'fa-arrow-left' }),
+            ...e.objetivos.map(o => opcion([{ cardId: o.cardId, rareza: o.rareza }], `${o.nombre}${o.n > 1 ? ` ×${o.n}` : ''}`, '', o.valor === est.sel.objetivo,
+                () => { est.sel.objetivo = o.valor; sonido.elegir(); cerrarCapa(capa); pintarMano(); }))
+        );
+        else grid.replaceChildren(
+            opcion(null, 'Ninguna', 'Juegas solo tu carta.', !est.sel.especial, () => { Object.assign(est.sel, { especial: null, objetivo: null }); cerrarCapa(capa); pintarMano(); }),
             ...op.especiales.map(x => opcion(x.cartas, `${x.nombre}${x.n > 1 ? ` ×${x.n}` : ''}`, x.detalle, x.valor === est.sel.especial, () => {
                 Object.assign(est.sel, { especial: x.valor, objetivo: null });
                 if (x.efecto === 'victoria' && est.sel.accion === 'atk') est.sel.accion = null;
@@ -487,7 +611,9 @@
                 if (x.elige) return abrirEspeciales('objetivo');
                 cerrarCapa(capa);
                 pintarMano();
-            })));
+            })),
+            ...(op.bloqueadas || []).map(x => opcion(x.cartas, `${x.nombre}${x.n > 1 ? ` ×${x.n}` : ''}`, x.detalle, false, null, { bloqueada: true, motivo: x.motivo }))
+        );
         capa.hidden = false;
     }
     function cerrarCapa(capa) {
@@ -504,8 +630,10 @@
         const e = especialDe(op, s.especial);
         if (e && e.elige && !s.objetivo) return abrirEspeciales('objetivo');
         const texto = textoJugada(op, s), c = op.rey ? null : op.cartas.find(x => x.valor === s.carta), rey = est.d.juego.lados[est.d.yo].rey;
-        const miCarta = op.rey ? { cardId: rey.cardId, rareza: rey.rareza, texto: `⚔️ ${fmt(rey.atk)}` }
-            : c && { cardId: c.cardId, rareza: c.rareza, texto: s.accion === 'def' ? `🛡️ ${fmt(c.def)}` : s.accion === 'atk' ? `⚔️ ${fmt(c.atk)}` : '⏭️' };
+        const miCarta = op.rey ? { cardId: rey.cardId, rareza: rey.rareza, ico: 'fa-khanda', col: 'ico-atk', texto: fmt(rey.atk) }
+            : c && (s.accion === 'def' ? { cardId: c.cardId, rareza: c.rareza, ico: 'fa-shield-halved', col: 'ico-def', texto: fmt(c.def) }
+                : s.accion === 'atk' ? { cardId: c.cardId, rareza: c.rareza, ico: 'fa-khanda', col: 'ico-atk', texto: fmt(c.atk) }
+                : { cardId: c.cardId, rareza: c.rareza, ico: 'fa-forward', col: 'ico-oro', texto: 'Pasa' });
         const r = await accion({ accion: 'jugada', ronda: d.juego.ronda, jugada: { accion: s.accion, carta: s.carta, especial: s.especial, objetivo: s.objetivo } }, $('#btnListo'));
         if (r) { est.miJugada = texto; est.miCarta = miCarta; sonido.listo(); pintar(); }
     }
@@ -523,8 +651,10 @@
         $('#tablero').appendChild(b);
         setTimeout(() => b.remove(), 1700);
     }
-    function flota(caja, texto, tipo) {
-        const f = crear('div', `flota ${tipo}`, texto);
+    function flota(caja, contenido, tipo) {
+        const f = crear('div', `flota ${tipo}`);
+        if (Array.isArray(contenido)) ponerPartes(f, ...contenido);
+        else f.textContent = contenido;
         caja.appendChild(f);
         setTimeout(() => f.remove(), 1600);
     }
@@ -539,7 +669,7 @@
             const p = crear('div', 'principal');
             if (x.carta === 'rey') p.appendChild(C.carta(L.rey.cardId, L.rey.rareza));
             else if (x.carta) p.appendChild(i === yo ? C.carta(x.carta.cardId, x.carta.rareza) : dorso());
-            else { p.classList.add('no-jugo'); p.textContent = x.aturdido ? '💫' : '😴'; }
+            else { p.classList.add('no-jugo'); ponerPartes(p, x.aturdido ? ico('fa-face-dizzy', 'ico-oro') : ico('fa-moon', 'ico-suave')); }
             col.appendChild(p);
             if (x.especial) { const e = crear('div', 'esp'); e.appendChild(partes(x.especial.cartas)); e.title = x.especial.nombre; col.appendChild(e); }
             return { col, p, x };
@@ -555,8 +685,12 @@
         // Lo que hace cada uno
         for (const j of [r, m]) {
             const a = j.x.accion, v = j.x.valor || [];
-            const txt = a === 'atk' ? `⚔️ ATACA ${v.map(fmt).join(' + ')}` : a === 'def' ? `🛡️ DEFIENDE ${fmt(v[0])}` : a === 'pasar' ? '⏭️ PASA' : j.x.aturdido ? '💫 ATURDIDO' : '😴 NO JUGÓ';
-            j.p.appendChild(crear('span', `etiqueta ${a || ''}`, txt));
+            const partesEtq = a === 'atk' ? [ico('fa-khanda', 'ico-atk'), ` ATACA ${v.map(fmt).join(' + ')}`]
+                : a === 'def' ? [ico('fa-shield-halved', 'ico-def'), ` DEFIENDE ${fmt(v[0])}`]
+                : a === 'pasar' ? [ico('fa-forward', 'ico-oro'), ' PASA']
+                : j.x.aturdido ? [ico('fa-face-dizzy', 'ico-oro'), ' ATURDIDO']
+                : [ico('fa-moon', 'ico-suave'), ' NO JUGÓ'];
+            j.p.appendChild(ponerPartes(crear('span', `etiqueta ${a || ''}`), ...partesEtq));
             if (a === 'def') j.p.parentNode.classList.add('defiende');
             if (a === 'atk') j.p.parentNode.classList.add('ataca');
         }
@@ -575,7 +709,7 @@
             if (x.recibe > 0) { reiniciarClase(caja, 'golpe'); golpe = true; }
             if (neto < 0) flota(caja, `−${fmt(-neto)}`, 'mal');
             else if (neto > 0) { flota(caja, `+${fmt(neto)}`, 'bien'); reiniciarClase(caja, 'curado'); cura = true; }
-            else if (x.recibe > 0) flota(caja, '🛡️ 0', 'bien');
+            else if (x.recibe > 0) flota(caja, [ico('fa-shield-halved', 'ico-def'), ' 0'], 'bien');
             pintarVida(i === yo ? $('#vidaYo') : $('#vidaRival'), x.vida, x.vidaMax);
         }
         if (golpe) sonido.golpe();
@@ -591,7 +725,7 @@
         const lista = $('#historialLista');
         $('.vacio', lista) && $('.vacio', lista).remove();
         const div = crear('div', 'ronda');
-        div.appendChild(crear('b', 'tit', `📜 Ronda ${u.ronda}`));
+        div.appendChild(ponerPartes(crear('b', 'tit'), ico('fa-scroll', 'ico-oro'), ` Ronda ${u.ronda}`));
         u.log.forEach(l => div.appendChild(ponerMd(crear('p'), l)));
         lista.prepend(div);
     }
@@ -602,7 +736,17 @@
         est.finMostrado = true;
         const titulo = $('#finalTitulo');
         const gane = f.ganador === yo, perdi = f.ganador === 1 - yo;
-        titulo.textContent = gane ? '🏆 ¡GANASTE!' : perdi ? '💀 PERDISTE' : { empate: '🤝 EMPATE', piedad: '🏳️ PIEDAD', devuelta: '↩️ ANULADO', rechazada: '🚫 RECHAZADO', cancelada: '🚫 CANCELADO', vencida: '⌛ VENCIDO' }[d.estado] || '🏁 FIN DEL DUELO';
+        const finInfo = gane ? [ico('fa-trophy', 'ico-oro'), ' ¡GANASTE!']
+            : perdi ? [ico('fa-skull', 'ico-atk'), ' PERDISTE']
+            : {
+                empate: [ico('fa-handshake', 'ico-menta'), ' EMPATE'],
+                piedad: [ico('fa-flag', 'ico-suave'), ' PIEDAD'],
+                devuelta: [ico('fa-reply', 'ico-atk'), ' ANULADO'],
+                rechazada: [ico('fa-ban', 'ico-atk'), ' RECHAZADO'],
+                cancelada: [ico('fa-ban', 'ico-atk'), ' CANCELADO'],
+                vencida: [ico('fa-hourglass-end', 'ico-oro'), ' VENCIDO']
+            }[d.estado] || [ico('fa-flag-checkered', 'ico-oro'), ' FIN DEL DUELO'];
+        ponerPartes(titulo, ...finInfo);
         titulo.className = `titulo${gane ? ' gana' : perdi ? ' pierde' : ''}`;
         ponerMd($('#finalTexto'), f.texto);
         $('#capaFinal').hidden = false;
@@ -649,10 +793,10 @@
             const cuerpo = $('#reglasCuerpo');
             cuerpo.replaceChildren();
             for (const e of r.embeds) {
-                cuerpo.appendChild(crear('h3', null, e.title));
+                cuerpo.appendChild(ponerTexto(crear('h3'), e.title));
                 if (e.description) e.description.split('\n').forEach(l => cuerpo.appendChild(ponerMd(crear('p'), l)));
-                (e.fields || []).forEach(f => { cuerpo.appendChild(crear('h4', null, f.name)); f.value.split('\n').forEach(l => cuerpo.appendChild(ponerMd(crear('p'), l))); });
-                if (e.footer) cuerpo.appendChild(crear('p', 'pie', e.footer.text));
+                (e.fields || []).forEach(f => { cuerpo.appendChild(ponerTexto(crear('h4'), f.name)); f.value.split('\n').forEach(l => cuerpo.appendChild(ponerMd(crear('p'), l))); });
+                if (e.footer) cuerpo.appendChild(ponerTexto(crear('p', 'pie'), e.footer.text));
             }
         } catch (e) { $('#reglasCuerpo').textContent = 'No se pudieron cargar las reglas. Inténtalo de nuevo.'; }
     }
@@ -720,7 +864,7 @@
             seguir();
         } catch (e) {
             console.error(e);
-            cargando.replaceChildren(crear('div', null, `❌ ${e.message && e.message.length < 140 ? e.message : 'No se pudo cargar el duelo.'}`));
+            cargando.replaceChildren(ponerPartes(crear('div'), ico('fa-circle-xmark', 'ico-atk'), ` ${e.message && e.message.length < 140 ? e.message : 'No se pudo cargar el duelo.'}`));
             const reintentar = crear('button', 'btn-alb', 'Reintentar');
             reintentar.addEventListener('click', () => location.reload());
             cargando.appendChild(reintentar);

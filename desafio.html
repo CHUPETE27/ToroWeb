@@ -26,7 +26,6 @@
 
         .desafio-wrap { width: 95%; max-width: 760px; margin: 12vh auto 50px; }
         .desafio-volver { margin: 20px auto 0; }
-        /* La foto de El Toro sale por arriba de la caja y los menús desplegables no deben quedar cortados */
         .chat-box { overflow: visible; padding-top: 100px; border-color: #3a3a3a; }
         .toro-cabeza { position: absolute; top: -62px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
         .toro-foto { width: 124px; height: 124px; border-radius: 50%; object-fit: cover; border: 3px solid var(--red-light); background: #141414; box-shadow: 0 0 22px rgba(var(--red-rgb), 0.35); }
@@ -46,7 +45,6 @@
         .escribiendo span:nth-child(3) { animation-delay: 0.3s; }
         @keyframes punto { 0%, 60%, 100% { opacity: 0.3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
 
-        /* Respuesta con los dos menús: tipo de recompensa > cantidad */
         .msg.yo.pedido { background: rgba(var(--accent-rgb), 0.12); border: 1px solid var(--accent); color: #fff; width: min(100%, 440px); max-width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
         .pedido-titulo { font-weight: bold; color: var(--accent); }
         .pedido-fila { display: flex; gap: 10px; align-items: center; }
@@ -66,7 +64,6 @@
         .opcion.reclamar:hover { box-shadow: 0 0 14px rgba(var(--mint-rgb), 0.5); }
         .opcion:disabled { opacity: 0.5; cursor: wait; }
 
-        /* Tarjeta del desafío en curso */
         .tarjeta { --c: var(--accent); align-self: flex-start; width: min(100%, 460px); background: rgba(0, 0, 0, 0.35); border: 1px solid var(--c); border-left: 4px solid var(--c); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; animation: entrar 0.25s ease-out; }
         .tarjeta[data-dif="facil"] { --c: var(--mint); }
         .tarjeta[data-dif="dificil"] { --c: #f39c12; }
