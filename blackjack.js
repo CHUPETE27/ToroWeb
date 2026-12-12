@@ -1,5 +1,5 @@
 // BlackJack en la página (blackjack.html y blackjack.html?sala=<id>).
-// Reglas, zapato de 6 mazos, apuestas en ToroCoins y pagos viven en bot.js (bloque BLACKJACK, rutas /api/blackjack/*).
+// Reglas, mazo de 52 cartas por ronda (sin repetidas), apuestas en ToroCoins y pagos viven en bot.js (bloque BLACKJACK, rutas /api/blackjack/*).
 // Las cartas SVG se basan en la geometría de album/carta-base.svg: blancas con borde rojo/negro, palos tradicionales en esquinas,
 // pips clásicos en 2..10, y en el centro de J/Q/K el logo de ToroHax (J) y los avatares de Discord servidos por el backend (Q y K).
 (() => {
