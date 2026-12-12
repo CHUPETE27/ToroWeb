@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-TNG2QC64');</script>
+    <!-- End Google Tag Manager -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlackJack - ToroHax</title>
+    <link rel="icon" type="image/png" href="logo_torohax.png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@600;800&family=Oswald:wght@500;600;700&display=swap">
+    <script>
+        if (!localStorage.getItem('toroHaxLoggedId') || !localStorage.getItem('toroHaxToken')) {
+            localStorage.clear();
+            sessionStorage.setItem('toroHaxVolver', 'blackjack.html' + location.search);
+            window.location.href = 'login.html';
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        main.bj-main { width: 100%; max-width: 1220px; margin: 0 auto; padding: 100px 16px 60px; gap: 20px; }
+        .bj-cargando { color: var(--text-soft); padding: 60px 16px; text-align: center; font-size: 1.05rem; }
+
+        /* Botones generales */
+        .bj-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--accent);
+            background: var(--accent); color: #111; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; transition: background .18s ease, transform .12s ease, border-color .18s ease; }
+        .bj-btn:hover:not(:disabled) { background: var(--accent-light); }
+        .bj-btn:active:not(:disabled) { transform: scale(.98); }
+        .bj-btn:disabled { opacity: .42; cursor: not-allowed; }
+        .bj-btn.gris { background: rgba(255,255,255,.06); border-color: #444; color: #fff; }
+        .bj-btn.gris:hover:not(:disabled) { border-color: var(--text-soft); background: rgba(255,255,255,.11); }
+        .bj-btn.menta { background: var(--mint); border-color: var(--mint); color: #052622; }
+        .bj-btn.menta:hover:not(:disabled) { filter: brightness(1.08); }
+        .bj-btn.rojo { background: rgba(var(--red-rgb), .2); border-color: var(--red-light); color: #fff; }
+        .bj-btn.rojo:hover:not(:disabled) { background: rgba(var(--red-rgb), .35); }
+        .bj-btn:focus-visible, .bj-accion:focus-visible, .bj-ficha:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .bj-acciones-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
+        /* Pantalla de inicio / error */
+        .bj-inicio { width: 100%; max-width: 740px; margin: 0 auto; }
+        .bj-inicio h1, .bj-inicio h2 { margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
+        .bj-inicio h1 i, .bj-inicio h2 i { color: var(--accent); }
+        .bj-inicio p { color: var(--text-soft); line-height: 1.55; }
+        .bj-reglas { margin: 14px 0 0; padding-left: 20px; color: var(--text-soft); line-height: 1.65; }
+        .bj-reglas b { color: #fff; }
+        .bj-inicio-toro { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-radius: 14px; background: rgba(0,0,0,.35); border: 1px solid var(--border); margin: 14px 0 18px; }
+        .bj-inicio-toro img { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; border: 2px solid var(--red-light); flex-shrink: 0; }
+        .bj-inicio-toro b { display: block; color: #fff; font-size: 1rem; letter-spacing: 1px; }
+        .bj-inicio-toro span { color: var(--text-soft); font-size: .92rem; }
+
+        /* Barra superior de sala multijugador */
+        .bj-sala-bar { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 16px; }
+        .bj-sala-bar .meta { display: flex; align-items: center; gap: 10px; font-weight: 700; color: #fff; min-width: 0; }
+        .bj-sala-bar .meta small { color: var(--text-soft); font-weight: 500; }
+        .bj-enlace { display: flex; gap: 8px; flex: 1 1 240px; min-width: 0; max-width: 460px; margin-left: auto; }
+        .bj-enlace input { flex: 1; min-width: 0; padding: 8px 11px; border-radius: 9px; border: 1px solid var(--border); background: rgba(0,0,0,.45); color: var(--text-soft); font: inherit; font-size: .9rem; }
+
+        /* Disposición principal (referencia del boceto: panel izquierdo + mesa derecha con El Toro arriba) */
+        .bj-mesa-wrap { width: 100%; max-width: 100%; min-width: 0; }
+        .bj-tablero { width: 100%; min-width: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 22px; align-items: start; margin-top: 74px; }
+
+        /* Panel izquierdo (controles) */
+        .bj-panel { width: 100%; padding: 22px 18px; background: rgba(10, 12, 14, 0.92); border: 1px solid #2c3136; border-radius: 20px; display: flex; flex-direction: column; gap: 14px; }
+        .bj-panel-head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .bj-panel-head h1 { margin: 0; font-family: 'Montserrat', sans-serif; font-size: 1.55rem; letter-spacing: 1px; color: #fff; }
+        .bj-saldo { display: inline-flex; align-items: center; gap: 7px; padding: 5px 13px; border-radius: 999px; background: rgba(var(--gold-rgb), .12); border: 1px solid rgba(var(--gold-rgb), .45); color: #f5d36c; font-weight: 700; font-size: .92rem; font-variant-numeric: tabular-nums; }
+        .bj-puntaje-wrap { text-align: center; padding: 10px 8px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); }
+        .bj-puntaje { font-family: 'Oswald', sans-serif; font-size: 2.35rem; font-weight: 700; line-height: 1.05; letter-spacing: 1px; color: #fff; font-variant-numeric: tabular-nums; }
+        .bj-puntaje.bj { color: var(--mint); }
+        .bj-puntaje.pasado { color: var(--red-light); }
+        .bj-puntaje-sub { margin-top: 4px; font-size: .84rem; color: var(--text-soft); min-height: 1.15em; }
+        .bj-reloj { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(var(--accent-rgb), .12); border: 1px solid rgba(var(--accent-rgb), .35); color: var(--accent); font-family: 'Oswald', sans-serif; font-size: .95rem; letter-spacing: .5px; }
+        .bj-reloj.poco { background: rgba(var(--red-rgb), .2); border-color: var(--red-light); color: var(--red-light); }
+
+        /* 4 botones píldora del boceto */
+        .bj-controles { display: flex; flex-direction: column; gap: 11px; }
+        .bj-accion { width: 100%; min-height: 54px; padding: 11px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16);
+            background: #cfd8df; color: #0f1419; font-family: 'Montserrat', sans-serif; font-size: 1.05rem; font-weight: 700; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 8px; transition: background .16s ease, transform .12s ease, opacity .16s ease, border-color .16s ease; }
+        .bj-accion:hover:not(:disabled) { background: #e8eff4; transform: translateY(-1px); }
+        .bj-accion:active:not(:disabled) { transform: scale(.985); }
+        .bj-accion:disabled { opacity: .34; cursor: not-allowed; background: #262c32; color: #9aa6b2; border-color: #323940; }
+        .bj-accion.primaria:not(:disabled) { background: #dbe5ec; }
+        .bj-accion small { font-size: .78rem; font-weight: 600; opacity: .78; }
+
+        /* Bloque de apuestas en el panel izquierdo */
+        .bj-apuesta-box { display: flex; flex-direction: column; gap: 10px; }
+        .bj-fichas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+        .bj-ficha { padding: 8px 6px; border-radius: 999px; border: 1px solid #3c454e; background: rgba(255,255,255,.06); color: #fff; font: inherit; font-weight: 700; font-size: .86rem; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+        .bj-ficha:hover:not(:disabled) { border-color: var(--accent); background: rgba(var(--accent-rgb), .15); }
+        .bj-ficha:disabled { opacity: .4; cursor: not-allowed; }
+        .bj-monto-row { display: flex; gap: 7px; align-items: center; }
+        .bj-monto-row input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: rgba(0,0,0,.55); color: #fff; font: inherit; font-weight: 700; font-size: 1rem; text-align: center; }
+        .bj-monto-row input:focus { outline: none; border-color: var(--accent); }
+        .bj-apuesta-util { display: flex; gap: 7px; }
+        .bj-apuesta-util button { flex: 1; padding: 7px 10px; font-size: .85rem; }
+
+        /* Banner de resultado en el panel */
+        .bj-resultado-box { display: flex; flex-direction: column; gap: 10px; text-align: center; }
+        .bj-res-badge { padding: 11px 12px; border-radius: 12px; font-weight: 700; font-size: .98rem; border: 1px solid #444; background: rgba(255,255,255,.05); }
+        .bj-res-badge.gano { border-color: var(--mint); background: rgba(var(--mint-rgb), .13); color: var(--mint); }
+        .bj-res-badge.perdio { border-color: var(--red-light); background: rgba(var(--red-rgb), .15); color: #ffb3b3; }
+        .bj-res-badge.empate { border-color: var(--accent); background: rgba(var(--accent-rgb), .13); color: var(--accent-light); }
+        .bj-cap-nota { font-size: .8rem; color: #f5d36c; margin: 0; }
+
+        .bj-panel-foot { display: flex; gap: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.08); }
+        .bj-panel-foot .bj-btn { flex: 1; padding: 8px 10px; font-size: .88rem; }
+
+        /* Mesa derecha (referencia del boceto + estilo desafio.html para El Toro) */
+        .bj-mesa { position: relative; width: 100%; min-width: 0; min-height: 500px; padding: 88px 20px 24px; background: radial-gradient(ellipse at 50% 35%, #11181c 0%, #07090b 78%);
+            border: 1px solid #2c3136; border-radius: 22px; overflow: visible; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 16px; }
+
+        /* Cabeza de El Toro sobresaliendo del borde superior (igual que desafio.html) */
+        .bj-toro-cabeza { position: absolute; top: -56px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; z-index: 3; }
+        .bj-toro-foto { width: 110px; height: 110px; border-radius: 50%; object-fit: cover; border: 3px solid var(--red-light); background: #141414; box-shadow: 0 6px 24px rgba(0,0,0,.7); }
+        .bj-toro-etiqueta { display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px; border-radius: 999px; background: #121518; border: 1px solid #353b42; font-size: .78rem; font-weight: 800; letter-spacing: 1.5px; color: #fff; white-space: nowrap; }
+        .bj-toro-etiqueta span { color: var(--red-light); font-weight: 700; letter-spacing: .5px; }
+
+        /* Zona del dealer */
+        .bj-dealer-zona { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; min-width: 0; }
+        .bj-toro-frase { margin: 0; padding: 6px 14px; border-radius: 16px; background: rgba(42, 85, 93, .45); border: 1px solid rgba(93, 200, 232, .22); color: #dceff4; font-size: .88rem; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+        .bj-dealer-cartas { display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 106px; flex-wrap: wrap; max-width: 100%; }
+        .bj-dealer-pts { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); font-family: 'Oswald', sans-serif; font-size: .95rem; font-weight: 600; color: #fff; }
+        .bj-dealer-pts.pasado { border-color: var(--mint); color: var(--mint); }
+        .bj-dealer-pts.bj { border-color: var(--red-light); color: var(--red-light); }
+
+        /* Otros jugadores en mesa multijugador (hasta 6 acompañantes + tú = 7) */
+        .bj-otros { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 6px 0; }
+        .bj-asiento { flex: 0 1 168px; min-width: 140px; padding: 10px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); display: flex; flex-direction: column; align-items: center; gap: 6px; transition: border-color .2s ease, background .2s ease; }
+        .bj-asiento.turno { border-color: var(--accent); background: rgba(var(--accent-rgb), .1); }
+        .bj-asiento.salio { opacity: .5; }
+        .bj-asiento-top { display: flex; align-items: center; gap: 7px; width: 100%; min-width: 0; }
+        .bj-av { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; flex-shrink: 0; display: grid; place-items: center; font-weight: 800; font-size: .78rem; color: #111; background: var(--accent); }
+        .bj-asiento-nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .84rem; font-weight: 700; color: #fff; }
+        .bj-asiento-ap { font-size: .75rem; color: #f5d36c; font-weight: 700; white-space: nowrap; }
+        .bj-asiento-manos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; }
+        .bj-mini-mano { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 8px; }
+        .bj-mini-mano.activa { outline: 1px solid var(--accent); background: rgba(var(--accent-rgb), .12); }
+        .bj-mini-cartas { display: flex; align-items: center; justify-content: center; }
+        .bj-mini-cartas .bj-carta { width: 42px; margin-left: -14px; }
+        .bj-mini-cartas .bj-carta:first-child { margin-left: 0; }
+        .bj-tag { font-size: .72rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.09); color: var(--text-soft); white-space: nowrap; }
+        .bj-tag.gano, .bj-tag.blackjack { background: rgba(var(--mint-rgb), .18); color: var(--mint); }
+        .bj-tag.perdio { background: rgba(var(--red-rgb), .22); color: #ffb3b3; }
+        .bj-tag.empate { background: rgba(var(--accent-rgb), .2); color: var(--accent-light); }
+
+        /* Zona de tus cartas (protagonistas abajo, como en el boceto) */
+        .bj-yo-zona { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+        .bj-mis-manos { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 18px; width: 100%; min-width: 0; }
+        .bj-mano { max-width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 16px; border: 2px solid transparent; transition: border-color .2s ease, background .2s ease; }
+        .bj-mano.activa { border-color: var(--accent); background: rgba(var(--accent-rgb), .07); }
+        .bj-mano.res-gano, .bj-mano.res-blackjack { border-color: rgba(var(--mint-rgb), .65); background: rgba(var(--mint-rgb), .06); }
+        .bj-mano.res-perdio { border-color: rgba(var(--red-rgb), .55); background: rgba(var(--red-rgb), .05); }
+        .bj-mano.res-empate { border-color: rgba(var(--accent-rgb), .55); }
+        .bj-mano-cartas { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; row-gap: 8px; max-width: 100%; min-height: 150px; }
+        .bj-mano-cartas .bj-carta { width: 112px; margin-left: -32px; }
+        .bj-mano-cartas .bj-carta:first-child { margin-left: 0; }
+        .bj-mano-pie { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; font-size: .88rem; color: var(--text-soft); }
+        .bj-mano-pie b { color: #fff; font-family: 'Oswald', sans-serif; font-size: 1rem; letter-spacing: .5px; }
+        .bj-vacio-mesa { color: var(--text-muted); text-align: center; padding: 36px 14px; font-size: .96rem; }
+
+        /* Cartas SVG */
+        .bj-carta { width: 82px; aspect-ratio: 120.77 / 158.08; flex-shrink: 0; filter: drop-shadow(0 6px 12px rgba(0,0,0,.55)); animation: bjEntrar .24s ease-out; transition: transform .18s ease; }
+        .bj-carta svg { display: block; width: 100%; height: 100%; }
+        .bj-mano-cartas .bj-carta:hover { transform: translateY(-6px); z-index: 4; }
+        @keyframes bjEntrar { from { opacity: 0; transform: translateY(-16px) scale(.94); } to { opacity: 1; transform: none; } }
+
+        @media (prefers-reduced-motion: reduce) {
+            .bj-carta { animation: none; transition: none; }
+        }
+        @media (max-width: 920px) {
+            .bj-tablero { grid-template-columns: 1fr; margin-top: 68px; }
+            .bj-mesa { order: -1; min-height: 400px; padding: 72px 14px 20px; }
+            .bj-controles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        }
+        @media (max-width: 600px) {
+            .bj-enlace { flex: 1 1 100%; max-width: 100%; margin-left: 0; flex-direction: column; }
+        }
+        @media (max-width: 480px) {
+            main.bj-main { padding: 86px 10px 44px; }
+            .bj-tablero { margin-top: 60px; gap: 14px; }
+            .bj-mesa { padding: 78px 10px 16px; min-height: 340px; border-radius: 16px; }
+            .bj-toro-cabeza { top: -48px; }
+            .bj-toro-foto { width: 92px; height: 92px; }
+            .bj-dealer-cartas .bj-carta { width: 64px; }
+            .bj-asiento { flex: 1 1 140px; min-width: 0; }
+            .bj-mano { padding: 8px 6px; }
+            .bj-mano-cartas { min-height: 108px; }
+            .bj-mano-cartas .bj-carta { width: 78px; margin-left: -24px; }
+            .bj-panel { padding: 14px 12px; border-radius: 16px; }
+            .bj-accion { min-height: 46px; font-size: .92rem; padding: 8px 10px; }
+            .bj-inicio-toro { flex-direction: column; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TNG2QC64"
+    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+    <header></header>
+
+    <main class="bj-main">
+        <div class="bj-cargando" id="bjCargando"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Preparando la mesa...</div>
+
+        <section class="box bj-inicio" id="vInicio" hidden>
+            <h1><i class="fa-solid fa-diamond" aria-hidden="true"></i> BlackJack</h1>
+            <div class="bj-inicio-toro">
+                <img src="desafio/toro.webp" alt="El Toro" width="68" height="68">
+                <div>
+                    <b>EL TORO · LA CASA</b>
+                    <span>Juega solo o en una mesa de hasta 7 jugadores contra El Toro apostando ToroCoins reales.</span>
+                </div>
+            </div>
+            <ol class="bj-reglas">
+                <li><b>Objetivo:</b> acercarte a 21 sin pasarte y superar la mano de El Toro.</li>
+                <li><b>Apuestas:</b> entre <b>50</b> y <b>5.000 ToroCoins</b> por mano (respetando el tope de 30.000 TC).</li>
+                <li><b>Reglas de casino:</b> zapato de 6 mazos, El Toro se planta en todo 17, <b>Blackjack natural paga 3:2</b>, victoria normal 1:1 y empate devuelve tu apuesta.</li>
+                <li><b>Acciones:</b> <b>Pedir carta</b>, <b>Plantarse</b>, <b>Doblar</b> (con 2 cartas) y <b>Dividir</b> (cuando tus 2 cartas tienen el mismo valor).</li>
+            </ol>
+            <div class="bj-acciones-row">
+                <button type="button" class="bj-btn" id="btnSolo"><i class="fa-solid fa-play" aria-hidden="true"></i> Jugar solo</button>
+                <button type="button" class="bj-btn menta" id="btnCrearSala"><i class="fa-solid fa-users" aria-hidden="true"></i> Crear sala (hasta 7)</button>
+                <a class="bj-btn gris" href="juegos.html"><i class="fa-solid fa-dice" aria-hidden="true"></i> Juegos</a>
+            </div>
+        </section>
+
+        <section class="box bj-inicio" id="vError" hidden>
+            <h2 id="errorTitulo"></h2>
+            <p id="errorTexto"></p>
+            <div class="bj-acciones-row">
+                <button type="button" class="bj-btn" id="btnErrSolo"><i class="fa-solid fa-play" aria-hidden="true"></i> Jugar solo</button>
+                <button type="button" class="bj-btn menta" id="btnErrSala"><i class="fa-solid fa-users" aria-hidden="true"></i> Crear sala</button>
+                <a class="bj-btn gris" href="juegos.html"><i class="fa-solid fa-dice" aria-hidden="true"></i> Juegos</a>
+            </div>
+        </section>
+
+        <section id="vMesa" class="bj-mesa-wrap" hidden>
+            <div class="box bj-sala-bar" id="salaBar" hidden>
+                <div class="meta">
+                    <i class="fa-solid fa-users" aria-hidden="true" style="color:var(--accent)"></i>
+                    <span id="salaCuenta">1/7 jugadores</span>
+                    <small id="salaRonda"></small>
+                </div>
+                <div class="bj-enlace">
+                    <input type="text" id="enlaceSala" readonly aria-label="Enlace de invitación">
+                    <button type="button" class="bj-btn" id="btnCopiar"><i class="fa-regular fa-copy" aria-hidden="true"></i> Copiar</button>
+                </div>
+            </div>
+
+            <div class="bj-tablero">
+                <aside class="bj-panel" aria-label="Controles de BlackJack">
+                    <div class="bj-panel-head">
+                        <h1>BlackJack</h1>
+                        <div class="bj-saldo" id="miSaldo" title="Tu saldo de ToroCoins"><i class="fa-solid fa-coins" aria-hidden="true"></i> <span>0</span> TC</div>
+                    </div>
+
+                    <div class="bj-puntaje-wrap">
+                        <div class="bj-puntaje" id="puntajeTexto">0/21</div>
+                        <div class="bj-puntaje-sub" id="puntajeSub">Elige tu apuesta</div>
+                        <div class="bj-reloj" id="reloj" hidden><i class="fa-regular fa-clock" aria-hidden="true"></i> <span></span></div>
+                    </div>
+
+                    <!-- Controles durante el juego (los 4 botones del boceto) -->
+                    <div class="bj-controles" id="bloqueJuego">
+                        <button type="button" class="bj-accion primaria" id="btnPedir">Pedir carta</button>
+                        <button type="button" class="bj-accion" id="btnPlantarse">Plantarse</button>
+                        <button type="button" class="bj-accion" id="btnDoblar">Doblar</button>
+                        <button type="button" class="bj-accion" id="btnDividir">Dividir</button>
+                    </div>
+
+                    <!-- Controles de apuesta -->
+                    <div class="bj-apuesta-box" id="bloqueApuesta" hidden>
+                        <div class="bj-fichas" role="group" aria-label="Sumar fichas">
+                            <button type="button" class="bj-ficha" data-sumar="50">+50</button>
+                            <button type="button" class="bj-ficha" data-sumar="100">+100</button>
+                            <button type="button" class="bj-ficha" data-sumar="250">+250</button>
+                            <button type="button" class="bj-ficha" data-sumar="500">+500</button>
+                            <button type="button" class="bj-ficha" data-sumar="1000">+1.000</button>
+                            <button type="button" class="bj-ficha" data-sumar="max">Máx</button>
+                        </div>
+                        <div class="bj-monto-row">
+                            <input type="number" id="inputApuesta" min="50" max="5000" step="10" value="100" aria-label="Monto de apuesta en ToroCoins">
+                        </div>
+                        <div class="bj-apuesta-util">
+                            <button type="button" class="bj-btn gris" id="btnLimpiarAp">Limpiar</button>
+                            <button type="button" class="bj-btn gris" id="btnRepetirAp" hidden>Repetir</button>
+                        </div>
+                        <button type="button" class="bj-accion primaria" id="btnApostar">Apostar y repartir</button>
+                        <button type="button" class="bj-btn menta" id="btnRepartirAhora" hidden><i class="fa-solid fa-play" aria-hidden="true"></i> Repartir ahora</button>
+                    </div>
+
+                    <!-- Controles de resultado -->
+                    <div class="bj-resultado-box" id="bloqueResultado" hidden>
+                        <div class="bj-res-badge" id="resBadge"></div>
+                        <p class="bj-cap-nota" id="resCapNota" hidden></p>
+                        <button type="button" class="bj-accion primaria" id="btnRepetirMano" hidden>Repetir apuesta</button>
+                        <button type="button" class="bj-btn gris" id="btnNuevaMano" hidden><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Cambiar apuesta</button>
+                    </div>
+
+                    <div class="bj-panel-foot">
+                        <button type="button" class="bj-btn gris" id="btnSonido" aria-label="Activar o desactivar sonido"><i class="fa-solid fa-volume-high" aria-hidden="true"></i> Sonido</button>
+                        <button type="button" class="bj-btn rojo" id="btnSalir"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Salir</button>
+                    </div>
+                </aside>
+
+                <section class="bj-mesa" aria-label="Mesa de BlackJack">
+                    <div class="bj-toro-cabeza">
+                        <img class="bj-toro-foto" src="desafio/toro.webp" alt="El Toro" width="122" height="122">
+                        <div class="bj-toro-etiqueta">EL TORO <span>DEALER</span></div>
+                    </div>
+
+                    <div class="bj-dealer-zona">
+                        <p class="bj-toro-frase" id="toroFrase">Hagan sus apuestas.</p>
+                        <div class="bj-dealer-cartas" id="dealerCartas"></div>
+                        <div class="bj-dealer-pts" id="dealerPts" hidden></div>
+                    </div>
+
+                    <div class="bj-otros" id="otrosJugadores" hidden></div>
+
+                    <div class="bj-yo-zona">
+                        <div class="bj-mis-manos" id="misManos"></div>
+                    </div>
+                </section>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <nav class="footer-links" aria-label="Enlaces legales">
+            <a href="terminos.html">Términos y Condiciones</a>
+            <a href="privacidad.html">Política de Privacidad</a>
+            <a href="mailto:torohaxball27@gmail.com">Contacto</a>
+        </nav>
+        <p>© 2026 ToroHax. Todos los derechos reservados.</p>
+    </footer>
+
+    <script src="torohax-ui.js"></script>
+    <script src="header.js"></script>
+    <script src="sidebar.js"></script>
+    <script src="blackjack.js"></script>
+    <script src="rain.js"></script>
+</body>
+</html>

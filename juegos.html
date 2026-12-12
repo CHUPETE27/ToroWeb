@@ -21,7 +21,7 @@
         .jg-sub { margin: -14px 0 0; text-align: center; color: var(--text-soft); }
 
         /* Las tarjetas de los juegos: planas, sin brillo */
-        .jg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; width: 100%; }
+        .jg-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; width: 100%; }
         .jg-card { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 16px 24px; border-radius: 15px; border: 1px solid var(--border);
             background: var(--panel); color: #fff; font: inherit; text-decoration: none; cursor: pointer; transition: transform .2s ease, border-color .2s ease; }
         .jg-card:hover, .jg-card[aria-expanded="true"] { transform: translateY(-4px); border-color: var(--accent); }
@@ -74,7 +74,10 @@
         .jg-duelo > i { color: var(--accent); font-size: 1.2rem; }
         .jg-duelo.nuevo > i { color: var(--mint); }
 
-        @media (max-width: 700px) {
+        @media (max-width: 900px) {
+            .jg-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        }
+        @media (max-width: 600px) {
             .jg-grid { grid-template-columns: 1fr; gap: 14px; }
             .jg-card { flex-direction: row; padding: 16px; text-align: left; }
             .jg-card > span:last-child { align-items: flex-start; gap: 2px; }
@@ -106,6 +109,10 @@
             <a class="jg-card" href="impostor.html">
                 <span class="jg-circ"><i class="fa-solid fa-user-secret" aria-hidden="true"></i></span>
                 <span><b>Impostor</b><small>Hasta 10 jugadores.</small></span>
+            </a>
+            <a class="jg-card" href="blackjack.html">
+                <span class="jg-circ"><svg viewBox="-12 -12 24 24" width="38" height="38" fill="currentColor" aria-hidden="true"><path d="M 0,-10 C 0.5,-9.4 9.2,-2.2 9.2,2.7 C 9.2,5.9 6.7,7.6 4.1,7.6 C 2.4,7.6 1.2,6.7 0.7,5.7 C 0.8,7.4 1.6,8.8 3.2,9.8 L -3.2,9.8 C -1.6,8.8 -0.8,7.4 -0.7,5.7 C -1.2,6.7 -2.4,7.6 -4.1,7.6 C -6.7,7.6 -9.2,5.9 -9.2,2.7 C -9.2,-2.2 -0.5,-9.4 0,-10 Z"/></svg></span>
+                <span><b>BlackJack</b><small>1 a 7 jugadores contra El Toro.</small></span>
             </a>
         </div>
 
@@ -144,7 +151,7 @@
     <script src="sidebar.js"></script>
     <script>
     // Juegos: la Ruleta Toro se juega en Discord; el Duelo se reta aquí (POST /api/duelo/retar) y se juega en duelo.html; el Impostor en
-    // impostor.html. "Tus duelos" (GET /api/duelo/mios, espera larga) muestra los retos y duelos de la página en curso.
+    // impostor.html; y el BlackJack contra El Toro en blackjack.html. "Tus duelos" (GET /api/duelo/mios, espera larga) muestra los retos y duelos de la página en curso.
     (() => {
         const API = 'https://torobot-izu5.onrender.com';
         const ID = localStorage.getItem('toroHaxLoggedId'), TOKEN = localStorage.getItem('toroHaxToken');
