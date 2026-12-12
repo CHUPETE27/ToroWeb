@@ -275,75 +275,7 @@
         </div>
     </main>
 
-    <div class="modal-overlay" id="playerModal" onclick="cerrarModalClickFuera(event)">
-        <div class="modal-content">
-            <i class="fa-solid fa-xmark close-modal" onclick="cerrarModal()"></i>
-            
-            <div class="modal-header">
-                <img id="m_avatar" class="modal-avatar" src="" alt="Avatar">
-                <h2 id="m_name" class="modal-name">Cargando...</h2>
-                <span id="m_discord" class="modal-discord"></span>
-                <p class="modal-id-rank">ID: <strong id="m_id">#0</strong> | <span id="m_rankLabel">Rango</span>: <strong id="m_rank">...</strong></p>
-            </div>
-
-            <div class="totales-bar" id="m_barTotales"></div>
-
-            <div class="modal-stats-grid">
-                <div class="box list-box" style="padding: 20px;">
-                    <h3><i class="fa-solid fa-chart-line"></i> Estadísticas</h3>
-                    <ul id="m_listEstadisticas"></ul>
-                </div>
-                <div class="box list-box" style="padding: 20px;">
-                    <h3><i class="fa-solid fa-hands-bound"></i> Arquero</h3>
-                    <ul id="m_listArquero"></ul>
-                </div>
-                <div class="box list-box" style="padding: 20px;">
-                    <h3><i class="fa-solid fa-percent"></i> Promedios</h3>
-                    <ul id="m_listPromedios"></ul>
-                </div>
-            </div>
-
-            <div id="m_charts" style="display: none;">
-                <div class="modal-charts-grid three-cols">
-                    <div class="chart-box-inner">
-                        <h4><i class="fa-solid fa-shoe-prints"></i> Pases</h4>
-                        <p>Precisión: <strong id="m_passPct" style="color: #2df2c1;">0%</strong></p>
-                        <img id="m_chartPases" src="">
-                    </div>
-                    <div class="chart-box-inner">
-                        <h4><i class="fa-solid fa-balance-scale"></i> Estilo: <span id="m_position" style="color:white;">...</span></h4>
-                        <p>⚔️ Atq: <span id="m_atkPct">0</span>% | 🛡️ Def: <span id="m_defPct">0</span>%</p>
-                        <img id="m_chartPie" src="">
-                    </div>
-                    <div class="chart-box-inner">
-                        <h4><i class="fa-solid fa-clock-rotate-left"></i> Historial</h4>
-                        <p>Distribución de resultados.</p>
-                        <img id="m_chartDoughnut" src="">
-                    </div>
-                </div>
-                
-                <div class="modal-charts-grid three-cols">
-                    <div class="chart-box-inner">
-                        <h4><i class="fa-solid fa-crosshairs"></i> Tiros</h4>
-                        <p>Efectividad: <strong id="m_golesTirosPct" style="color: #2df2c1;">0%</strong> | Al arco: <strong id="m_golesArcoPct" style="color: #2df2c1;">0%</strong></p>
-                        <img id="m_chartTiros" src="" alt="Gráfico de Tiros">
-                    </div>
-                    <div class="chart-box-inner">
-                        <h4><i class="fa-solid fa-bullseye"></i> Penales Lanzados</h4>
-                        <p>Efectividad Pateando</p>
-                        <img id="m_chartPenalesLanzados" src="" alt="Gráfico Penales Lanzados">
-                    </div>
-                    <div class="chart-box-inner">
-                        <h4><i class="fa-solid fa-hands"></i> Penales Recibidos</h4>
-                        <p>Efectividad Atajando</p>
-                        <img id="m_chartPenalesAtajados" src="" alt="Gráfico Penales Atajados">
-                    </div>
-                </div>
-            </div>
-            
-            <div id="m_noChartsMsg" style="text-align: center; color: #ccc; margin-bottom: 20px;"></div>
-        </div>
-    </div>
+    <!-- La ficha del jugador la arma perfil-modal.js (ToroPerfil.abrir) -->
 
     <footer>
         <nav class="footer-links" aria-label="Enlaces legales">
@@ -357,6 +289,7 @@
     <script src="torohax-ui.js"></script>
     <script src="header.js"></script>
     <script src="sidebar.js"></script>
+    <script src="perfil-modal.js"></script>
     <script src="scanner.js"></script>
 
     <script>
@@ -446,26 +379,7 @@
 
         window.addEventListener('DOMContentLoaded', cargarConfiguracionTemporada);
 
-        function getNivelRango(elo, min, max) {
-            const tercio = (max - min) / 3;
-            if (elo < min + tercio) return "1️⃣";
-            if (elo < min + tercio * 2) return "2️⃣";
-            return "3️⃣";
-        }
-
-        function getPlayerRankString(elo) {
-            const currentElo = elo !== undefined ? elo : 200;
-            let avatar = ""; let nivel = "";
-            if (currentElo < 360) { avatar = "🐓"; nivel = getNivelRango(currentElo, 0, 360); }
-            else if (currentElo < 810) { avatar = "🦙"; nivel = getNivelRango(currentElo, 360, 810); }
-            else if (currentElo < 1400) { avatar = "🐑"; nivel = getNivelRango(currentElo, 810, 1400); }
-            else if (currentElo < 2150) { avatar = "🐖"; nivel = getNivelRango(currentElo, 1400, 2150); }
-            else if (currentElo < 3050) { avatar = "🐄"; nivel = getNivelRango(currentElo, 2150, 3050); }
-            else if (currentElo < 3950) { avatar = "🐎"; nivel = getNivelRango(currentElo, 3050, 3950); }
-            else if (currentElo < 5000) { avatar = "🐃"; nivel = getNivelRango(currentElo, 3950, 5000); }
-            else { return "🐂"; }
-            return `${avatar} ${nivel}`;
-        }
+        const getPlayerRankString = elo => ToroPerfil.rango(elo);
 
         function actualizarEncabezados() {
             document.getElementById('colHeaderPartidos').innerText = categoriaActual === 'arqueros' ? 'Partidos (GK)' : 'Partidos';
@@ -637,182 +551,7 @@
             if (!e.target.closest('.search-container')) cerrarResultadosBusqueda();
         });
 
-        async function verPerfil(id) {
-            document.getElementById('playerModal').style.display = 'flex';
-            document.getElementById('m_name').innerText = "Cargando...";
-            document.getElementById('m_charts').style.display = 'none';
-            document.getElementById('m_noChartsMsg').style.display = 'none';
-
-            try {
-                const res = await fetch(`https://torobot-izu5.onrender.com/get-player/${id}`);
-                const p = await res.json();
-                
-                if (p.error || p.message === "Nuevo") { 
-                    cerrarModal();
-                    mostrarAlerta("Jugador Inexistente", `No encontramos a ningún jugador con la ID #${id}.`);
-                    return; 
-                }
-
-                if (p.discordAvatarUrl) { document.getElementById('m_avatar').src = p.discordAvatarUrl; } 
-                else { document.getElementById('m_avatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name)}&background=111&color=FFD342&rounded=true&bold=true&size=100`; }
-
-                const dLabel = document.getElementById('m_discord');
-                if (p.discordName) { dLabel.innerHTML = `<i class="fa-brands fa-discord"></i> ${p.discordName}`; dLabel.style.display = 'inline-block'; } 
-                else if (p.discordId) { dLabel.innerHTML = `<i class="fa-brands fa-discord"></i> ID: ${p.discordId}`; dLabel.style.display = 'inline-block'; } 
-                else { dLabel.style.display = 'none'; }
-
-                document.getElementById('m_name').innerText = p.name;
-                document.getElementById('m_id').innerText = p.numericId;
-
-                const part = isTemporada ? (p.temp_partidos || 0) : (p.partidos || 0);
-                const ganados = isTemporada ? (p.temp_ganados || 0) : (p.ganados || 0);
-                const perdidos = isTemporada ? (p.temp_perdidos || 0) : (p.perdidos || 0);
-                const mvps = isTemporada ? (p.temp_mvps || 0) : (p.mvps || 0);
-                const puntaje = isTemporada ? (p.temp_puntajeTotal || 0) : (p.puntajeTotal || 0);
-                const goles = isTemporada ? (p.temp_golesAnotados || 0) : (p.golesAnotados || 0);
-                const asist = isTemporada ? (p.temp_asistencias || 0) : (p.asistencias || 0);
-                const recup = isTemporada ? (p.temp_intercepciones || 0) : (p.intercepciones || 0);
-                const pasesC = isTemporada ? (p.temp_pasesCompletados || 0) : (p.pasesCompletados || 0);
-                const pasesP = isTemporada ? (p.temp_pasesPerdidos || 0) : (p.pasesPerdidos || 0);
-                
-                const golesTiroLibre = isTemporada ? (p.temp_golesTiroLibre || 0) : (p.golesTiroLibre || 0);
-                const golesPenal = isTemporada ? (p.temp_golesPenal || 0) : (p.golesPenal || 0);
-                const penalesLanzados = isTemporada ? (p.temp_penalesLanzados || 0) : (p.penalesLanzados || 0);
-
-                const atajadas = isTemporada ? (p.temp_atajadas || 0) : (p.atajadas || 0);                
-                const partidos_gk = isTemporada ? (p.temp_partidos_gk || 0) : (p.partidos_gk || 0);
-                const penalesAtajados = isTemporada ? (p.temp_penalesAtajados || 0) : (p.penalesAtajados || 0);
-                const penalesRecibidos = isTemporada ? (p.temp_penalesRecibidos || 0) : (p.penalesRecibidos || 0);
-                const port0 = isTemporada ? (p.temp_porteria_0 || 0) : (p.porteria_0 || 0);
-                const golesRec = isTemporada ? (p.temp_golesRecibidos || 0) : (p.golesRecibidos || 0);
-
-                if (!isTemporada) {
-                    document.getElementById('m_rankLabel').innerText = "Puntos";
-                    document.getElementById('m_rank').innerText = puntaje;
-                } else {
-                    document.getElementById('m_rankLabel').innerText = "Rango";
-                    document.getElementById('m_rank').innerText = getPlayerRankString(p.elo);
-                }
-
-                const winRate = part > 0 ? ((ganados/part)*100).toFixed(2) : 0;
-                const promPuntos = part > 0 ? (puntaje / part).toFixed(1) : 0;
-                const promGoles = part > 0 ? (goles / part).toFixed(2) : 0;
-                const promAsist = part > 0 ? (asist / part).toFixed(2) : 0;
-                const promAtajadas = partidos_gk > 0 ? (atajadas / partidos_gk).toFixed(2) : 0;
-                const promDefensas = part > 0 ? (recup / part).toFixed(2) : 0;
-                const promGolesRec = partidos_gk > 0 ? (golesRec / partidos_gk).toFixed(2) : 0;
-                
-                const pasesTotales = pasesC + pasesP;
-                const precisionPases = pasesTotales > 0 ? ((pasesC / pasesTotales) * 100).toFixed(1) : 0;
-                const promPasesC = part > 0 ? (pasesC / part).toFixed(1) : 0;
-
-                const tirosArco = isTemporada ? (p.temp_tiros_arco || 0) : (p.tiros_arco || 0);
-                const tirosErrados = isTemporada ? (p.temp_tiros_errados || 0) : (p.tiros_errados || 0);
-                const tirosTotales = tirosArco + tirosErrados;
-
-                document.getElementById('m_barTotales').innerHTML = `
-                    <div class="totales-item"><span><i class="fa-solid fa-calendar-check"></i> Partidos</span><strong>${part}</strong></div>
-                    <div class="totales-item"><span><i class="fa-solid fa-check-circle"></i> Victorias</span><strong>${ganados}</strong></div>
-                    <div class="totales-item"><span><i class="fa-solid fa-times-circle"></i> Derrotas</span><strong>${perdidos}</strong></div>
-                    <div class="totales-item"><span><i class="fa-solid fa-medal"></i> MVPs</span><strong>${mvps}</strong></div>
-                    <div class="totales-item"><span><i class="fa-solid fa-percent"></i> WinRate</span><strong>${winRate}%</strong></div>
-                `;
-
-                document.getElementById('m_listEstadisticas').innerHTML = `
-                    <li><span><i class="fa-solid fa-star"></i> Puntos:</span> <strong>${puntaje}</strong></li>
-                    <li><span><i class="fa-solid fa-futbol"></i> Goles Totales:</span> <strong>${goles}</strong></li>
-                    <li><span><i class="fa-solid fa-crosshairs"></i> Tiros Totales:</span> <strong>${tirosTotales}</strong></li>
-                    <li><span><i class="fa-solid fa-handshake"></i> Asistencias:</span> <strong>${asist}</strong></li>
-                    <li><span><i class="fa-solid fa-right-left"></i> Pases Completos:</span> <strong>${pasesC}</strong></li>
-                    <li><span><i class="fa-solid fa-shield-halved"></i> Recuperaciones:</span> <strong>${recup}</strong></li>
-                    <li><span><i class="fa-solid fa-shoe-prints"></i> Goles (Tiro Libre):</span> <strong>${golesTiroLibre}</strong></li>
-                    <li><span><i class="fa-solid fa-bullseye"></i> Goles (Penal):</span> <strong>${golesPenal}</strong></li>
-                    <li><span><i class="fa-solid fa-person-running"></i> Penales Lanzados:</span> <strong>${penalesLanzados}</strong></li>
-                `;
-
-                document.getElementById('m_listArquero').innerHTML = `
-                    <li><span><i class="fa-solid fa-calendar-check"></i> Partidos (GK):</span> <strong>${partidos_gk}</strong></li>
-                    <li><span><i class="fa-solid fa-lock"></i> Porterías en 0:</span> <strong>${port0}</strong></li>
-                    <li><span><i class="fa-solid fa-hands"></i> Atajadas:</span> <strong>${atajadas}</strong></li>
-                    <li><span><i class="fa-solid fa-hand-sparkles"></i> Atajadas p/p:</span> <strong>${promAtajadas}</strong></li>
-                    <li><span><i class="fa-solid fa-times-circle"></i> Goles Recibidos:</span> <strong>${golesRec}</strong></li>
-                    <li><span><i class="fa-solid fa-chart-line"></i> Goles Recib. p/p:</span> <strong>${promGolesRec}</strong></li>
-                    <li><span><i class="fa-solid fa-hands-bound"></i> Penales Atajados:</span> <strong>${penalesAtajados}</strong></li>
-                    <li><span><i class="fa-solid fa-bullseye"></i> Penales Recibidos:</span> <strong>${penalesRecibidos}</strong></li>
-                `;
-
-                document.getElementById('m_listPromedios').innerHTML = `
-                    <li><span><i class="fa-solid fa-star"></i> Puntos:</span> <strong>${promPuntos} p/p</strong></li>
-                    <li><span><i class="fa-solid fa-futbol"></i> Goles:</span> <strong>${promGoles} g/p</strong></li>
-                    <li><span><i class="fa-solid fa-handshake"></i> Asistencias:</span> <strong>${promAsist} a/p</strong></li>
-                    <li><span><i class="fa-solid fa-right-left"></i> Pases:</span> <strong>${pasesC} ✅ / ${pasesP} ❌</strong></li>
-                    <li><span><i class="fa-solid fa-crosshairs"></i> Tiros:</span> <strong>${tirosArco} ✅ / ${tirosErrados} ❌</strong></li>
-                    <li><span><i class="fa-solid fa-shield-halved"></i> Recuperaciones:</span> <strong>${promDefensas} r/p</strong></li>
-                `;
-
-                if (part > 0) {
-                    generarGraficos(promGoles, promAsist, promAtajadas, promDefensas, promPuntos, ganados, perdidos, mvps, pasesC, pasesP, pasesTotales, precisionPases, golesPenal, penalesLanzados, penalesAtajados, penalesRecibidos, goles, tirosArco, tirosTotales);
-                } else {
-                    document.getElementById('m_charts').style.display = 'none';
-                    document.getElementById('m_noChartsMsg').style.display = 'block';
-                    document.getElementById('m_noChartsMsg').innerHTML = `<p>⚠️ El jugador debe jugar al menos un partido en ${isTemporada ? 'esta temporada' : 'histórico'} para desbloquear los gráficos.</p>`;
-                }
-            } catch (e) { 
-                cerrarModal();
-                mostrarAlerta("Error de Conexión", "No pudimos conectar con el servidor para cargar este perfil.");
-            }
-        }
-
-        function generarGraficos(promGoles, promAsist, promAtajadas, promDefensas, promPuntos, ganados, perdidos, mvps, pasesC, pasesP, pasesTotales, precisionPases, golesPenal, penalesLanzados, penalesAtajados, penalesRecibidos, goles, tirosArco, tirosTotales) {
-            document.getElementById('m_charts').style.display = 'block';
-            document.getElementById('m_noChartsMsg').style.display = 'none';
-            document.getElementById('m_passPct').innerText = precisionPases + "%";
-
-            const chartPasesData = { type: 'horizontalBar', data: { labels: ['Completados', 'Perdidos'], datasets: [{ data: [pasesC, pasesP], backgroundColor: ['#2df2c1', '#cc2a2a'], borderColor: '#111', borderWidth: 2 }] }, options: { legend: { display: false }, scales: { xAxes: [{ ticks: { min: 0, max: pasesTotales > 0 ? pasesTotales : 1, fontColor: '#fff' }, gridLines: { color: 'rgba(255, 255, 255, 0.1)' } }], yAxes: [{ ticks: { fontColor: '#fff', fontSize: 13, fontStyle: 'bold' }, gridLines: { display: false } }] }, plugins: { datalabels: { color: '#111', font: { weight: 'bold', size: 14 }, align: 'center', formatter: "function(value) { return value; }" } } } };
-            document.getElementById('m_chartPases').src = `https://quickchart.io/chart?w=300&h=250&c=${encodeURIComponent(JSON.stringify(chartPasesData))}&bkg=transparent`;
-
-            // Misma copia en perfil.html: cámbialas juntas
-            document.getElementById('m_golesTirosPct').innerText = (tirosTotales > 0 ? ((goles / tirosTotales) * 100).toFixed(1) : 0) + "%";
-            document.getElementById('m_golesArcoPct').innerText = (tirosArco > 0 ? ((goles / tirosArco) * 100).toFixed(1) : 0) + "%";
-            // yAxes stacked sin xAxes stacked: las barras de un mismo renglón se superponen en lugar de sumarse
-            const chartTirosData = { type: 'horizontalBar', data: { labels: ['Totales', 'Al arco'], datasets: [{ label: 'Goles', data: [goles, goles], backgroundColor: '#2df2c1', borderColor: '#111', borderWidth: 2 }, { label: 'Tiros', data: [tirosTotales, tirosArco], backgroundColor: '#cc2a2a', borderColor: '#111', borderWidth: 2, datalabels: { anchor: 'end', align: 'start' } }] }, options: { legend: { position: 'bottom', labels: { fontColor: '#fff' } }, scales: { xAxes: [{ ticks: { min: 0, max: tirosTotales > 0 ? tirosTotales : 1, fontColor: '#fff' }, gridLines: { color: 'rgba(255, 255, 255, 0.1)' } }], yAxes: [{ stacked: true, ticks: { fontColor: '#fff', fontSize: 13, fontStyle: 'bold' }, gridLines: { display: false } }] }, plugins: { datalabels: { color: '#111', font: { weight: 'bold', size: 14 }, align: 'center', formatter: "function(value) { return value; }" } } } };
-            document.getElementById('m_chartTiros').src = `https://quickchart.io/chart?w=300&h=250&c=${encodeURIComponent(JSON.stringify(chartTirosData))}&bkg=transparent`;
-
-            const chartDoughnutData = { type: 'doughnut', data: { labels: ['Victorias', 'Derrotas', 'MVPs'], datasets: [{ data: [ganados, perdidos, mvps], backgroundColor: ['#10af10', '#8b1515', '#D3A778'], borderColor: '#111', borderWidth: 3 }] }, options: { legend: { position: 'bottom', labels: { fontColor: '#fff' } }, plugins: { datalabels: { color: '#fff', font: { weight: 'bold' } } } } };
-            document.getElementById('m_chartDoughnut').src = `https://quickchart.io/chart?w=300&h=250&c=${encodeURIComponent(JSON.stringify(chartDoughnutData))}&bkg=transparent`;
-
-            const penalesFallados = penalesLanzados - golesPenal;
-            const chartPenLanzadosData = { type: 'doughnut', data: { labels: ['Convertidos', 'Fallados'], datasets: [{ data: [golesPenal, penalesFallados > 0 ? penalesFallados : 0], backgroundColor: ['#2df2c1', '#cc2a2a'], borderColor: '#111', borderWidth: 3 }] }, options: { legend: { position: 'bottom', labels: { fontColor: '#fff' } }, plugins: { datalabels: { color: '#111', font: { weight: 'bold' }, display: "function(context) { return context.dataset.data[context.dataIndex] > 0; }" } } } };
-            document.getElementById('m_chartPenalesLanzados').src = `https://quickchart.io/chart?w=300&h=250&c=${encodeURIComponent(JSON.stringify(chartPenLanzadosData))}&bkg=transparent`;
-
-            const penalesGolesEnContra = penalesRecibidos - penalesAtajados;
-            const chartPenAtajadosData = { type: 'doughnut', data: { labels: ['Atajados', 'Goles Recibidos'], datasets: [{ data: [penalesAtajados, penalesGolesEnContra > 0 ? penalesGolesEnContra : 0], backgroundColor: ['#3498db', '#cc2a2a'], borderColor: '#111', borderWidth: 3 }] }, options: { legend: { position: 'bottom', labels: { fontColor: '#fff' } }, plugins: { datalabels: { color: '#111', font: { weight: 'bold' }, display: "function(context) { return context.dataset.data[context.dataIndex] > 0; }" } } } };
-            document.getElementById('m_chartPenalesAtajados').src = `https://quickchart.io/chart?w=300&h=250&c=${encodeURIComponent(JSON.stringify(chartPenAtajadosData))}&bkg=transparent`;
-
-            const pG = parseFloat(promGoles) * 16.5; const pA = parseFloat(promAsist) * 12; const pAt = parseFloat(promAtajadas) * 1.5; const pD = parseFloat(promDefensas) * 1;
-            const totalPromedios = pG + pA + pAt + pD;
-            
-            if (totalPromedios > 0) {
-                document.getElementById('m_atkPct').innerText = (((pG + pA) / totalPromedios) * 100).toFixed(1);
-                document.getElementById('m_defPct').innerText = (((pAt + pD) / totalPromedios) * 100).toFixed(1);
-
-                const statsArray = [ { name: "goles", value: pG }, { name: "asistencias", value: pA }, { name: "atajadas", value: pAt }, { name: "intercepciones", value: pD } ].sort((a, b) => b.value - a.value);
-                const top1 = statsArray[0].name; const top2 = statsArray[1].name;
-                let posicionJugador = "Sin definir";
-
-                if (top1 === "goles") { posicionJugador = top2 === "asistencias" ? "Puntero" : top2 === "intercepciones" ? "Delantero" : "Poli"; }
-                else if (top1 === "asistencias") { posicionJugador = top2 === "goles" ? "Medio ofensivo" : top2 === "intercepciones" ? "Pivote" : "Poli"; }
-                else if (top1 === "intercepciones") { posicionJugador = top2 === "goles" ? "Medio" : "Defensa"; }
-                else if (top1 === "atajadas") { posicionJugador = top2 === "goles" ? "Poli" : "Arquero"; }
-                document.getElementById('m_position').innerText = posicionJugador;
-
-                const chartPieData = { type: 'pie', data: { labels: ['Goles', 'Asistencias', 'Atajadas', 'Recuperaciones'], datasets: [{ data: [Math.round((pG/totalPromedios)*100), Math.round((pA/totalPromedios)*100), Math.round((pAt/totalPromedios)*100), Math.round((pD/totalPromedios)*100)], backgroundColor: ['#8b1515', '#10af10', '#611161', '#2222a7'], borderColor: '#111', borderWidth: 2 }] }, options: { legend: { position: 'bottom', labels: { fontColor: '#fff' } }, plugins: { datalabels: { color: '#fff', font: { weight: 'bold'}, formatter: "function(value) { return value.toString().concat('%'); }", display: "function(context) { return context.dataset.data[context.dataIndex] > 0; }" } } } };
-                document.getElementById('m_chartPie').src = `https://quickchart.io/chart?w=300&h=250&c=${encodeURIComponent(JSON.stringify(chartPieData))}&bkg=transparent`;
-            }
-        }
-
-        function cerrarModal() { document.getElementById('playerModal').style.display = 'none'; }
-        function cerrarModalClickFuera(e) { if(e.target.id === 'playerModal') cerrarModal(); }
+        function verPerfil(id) { ToroPerfil.abrir(id, { temporada: isTemporada }); }
 
         async function cargarRankings() {
             const tbody = document.getElementById('tablaBody');

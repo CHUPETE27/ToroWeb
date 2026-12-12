@@ -54,6 +54,12 @@
         .card-icon { font-size: 3.5rem; display: block; margin-bottom: 15px; position: relative; z-index: 2;}
         .card h3 { color: #d5eff7; margin-bottom: 10px; text-transform: uppercase; font-size: 1.4rem; letter-spacing: 1px; position: relative; z-index: 2;}
         .card p { color: #bdc3c7; font-size: 1rem; margin: 0; position: relative; z-index: 2;}
+        /* Salas | Juegos: cambia la tarjeta sin salir de la página */
+        .card-modo { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 3; display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .card-modo button { background: none; border: 0; color: var(--text-soft); font: inherit; font-size: 0.72rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; padding: 4px 12px; border-radius: 999px; cursor: pointer; transition: background 0.2s ease, color 0.2s ease; }
+        .card-modo button:hover { color: #fff; }
+        .card-modo button.activo { background: var(--accent); color: #111; }
+        .card-modo button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         .social-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; width: 100%; }
 
         /* Postúlate y Cliente oficial: mismo tamaño, lado a lado si caben; si no, uno bajo el otro */
@@ -190,7 +196,11 @@
 
     <main>
         <div class="card-grid">
-            <div class="card" onclick="window.location.href='salas.html'">
+            <div class="card" id="cardJugar" data-destino="salas.html" onclick="window.location.href = this.dataset.destino">
+                <div class="card-modo" role="group" aria-label="Salas o juegos">
+                    <button type="button" class="activo" aria-pressed="true" data-modo="salas">Salas</button>
+                    <button type="button" aria-pressed="false" data-modo="juegos">Juegos</button>
+                </div>
                 <span class="card-icon" style="color: #21ded2;"><i class="fa-solid fa-gamepad" aria-hidden="true"></i></span>
                 <h3>Salas</h3>
                 <p>Revisa nuestras salas.</p>
@@ -258,6 +268,18 @@
     <script src="sidebar.js"></script>
 
     <script>
+        // Salas | Juegos: el botón cambia la tarjeta; un clic en el resto de la tarjeta va a la sección elegida
+        const MODOS_JUGAR = { salas: ['fa-gamepad', 'Salas', 'Revisa nuestras salas.', 'salas.html'], juegos: ['fa-dice', 'Juegos', 'Ruleta, duelos e impostor.', 'juegos.html'] };
+        document.querySelectorAll('#cardJugar .card-modo button').forEach(boton => boton.addEventListener('click', e => {
+            e.stopPropagation();
+            const card = document.getElementById('cardJugar'), [icono, titulo, texto, destino] = MODOS_JUGAR[boton.dataset.modo];
+            card.dataset.destino = destino;
+            card.querySelector('.card-icon i').className = `fa-solid ${icono}`;
+            card.querySelector('h3').textContent = titulo;
+            card.querySelector('p').textContent = texto;
+            card.querySelectorAll('.card-modo button').forEach(b => { b.classList.toggle('activo', b === boton); b.setAttribute('aria-pressed', String(b === boton)); });
+        }));
+
         document.addEventListener("DOMContentLoaded", () => {
             fetch('https://torobot-izu5.onrender.com/api/toromatch/data?numericId=null')
             .then(res => res.json())

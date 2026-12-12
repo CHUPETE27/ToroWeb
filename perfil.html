@@ -856,7 +856,7 @@
                 const chartPasesData = { type: 'horizontalBar', data: { labels: ['Completados', 'Perdidos'], datasets: [{ data: [pasesC, pasesP], backgroundColor: ['#2df2c1', '#cc2a2a'], borderColor: '#111', borderWidth: 2 }] }, options: { legend: { display: false }, scales: { xAxes: [{ ticks: { min: 0, max: pasesTotales > 0 ? pasesTotales : 1, fontColor: '#fff' }, gridLines: { color: 'rgba(255, 255, 255, 0.1)' } }], yAxes: [{ ticks: { fontColor: '#fff', fontSize: 13, fontStyle: 'bold' }, gridLines: { display: false } }] }, plugins: { datalabels: { color: '#111', font: { weight: 'bold', size: 14 }, align: 'center', formatter: "function(value) { return value; }" } } } };
                 document.getElementById('chartPases').src = `https://quickchart.io/chart?w=300&h=250&c=${encodeURIComponent(JSON.stringify(chartPasesData))}&bkg=transparent`;
 
-                // Misma copia en generarGraficos de rankings.html: cámbialas juntas
+                // Misma copia en graficos() de perfil-modal.js: cámbialas juntas
                 document.getElementById('golesTirosPct').innerText = (tirosTotales > 0 ? ((goles / tirosTotales) * 100).toFixed(1) : 0) + "%";
                 document.getElementById('golesArcoPct').innerText = (tirosArco > 0 ? ((goles / tirosArco) * 100).toFixed(1) : 0) + "%";
                 // yAxes stacked sin xAxes stacked: las barras de un mismo renglón se superponen en lugar de sumarse

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-TNG2QC64');</script>
+    <!-- End Google Tag Manager -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juegos - ToroHax</title>
+    <link rel="icon" type="image/png" href="logo_torohax.png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        main.jg-main { width: 100%; max-width: 980px; margin: 0 auto; box-sizing: border-box; padding: 100px 16px 60px; gap: 24px; }
+        [hidden] { display: none !important; }
+        .jg-titulo { margin: 0; text-align: center; font-size: 2rem; letter-spacing: 2px; text-transform: uppercase; color: #d5eff7; }
+        .jg-sub { margin: -14px 0 0; text-align: center; color: var(--text-soft); }
+
+        /* Las tarjetas de los juegos: planas, sin brillo */
+        .jg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; width: 100%; }
+        .jg-card { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 16px 24px; border-radius: 15px; border: 1px solid var(--border);
+            background: var(--panel); color: #fff; font: inherit; text-decoration: none; cursor: pointer; transition: transform .2s ease, border-color .2s ease; }
+        .jg-card:hover, .jg-card[aria-expanded="true"] { transform: translateY(-4px); border-color: var(--accent); }
+        .jg-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+        .jg-circ { display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; border: 2px solid var(--accent); background: rgba(var(--accent-rgb), .08);
+            color: var(--accent); font-size: 2.3rem; }
+        .jg-card > span:last-child { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .jg-card b { font-size: 1.25rem; letter-spacing: 1px; text-transform: uppercase; }
+        .jg-card small { color: var(--text-soft); font-size: .9rem; text-align: center; }
+
+        .jg-panel { width: 100%; box-sizing: border-box; overflow: visible; } /* la lista del buscador sale de la caja */
+        .jg-panel h2 { margin: 0 0 6px; font-size: 1.3rem; }
+        .jg-panel h2 i { color: var(--accent); margin-right: 6px; }
+        .jg-panel > p { margin: 0 0 18px; color: var(--text-soft); line-height: 1.5; }
+
+        /* Buscar rival */
+        .jg-buscar { position: relative; }
+        .jg-buscar input { width: 100%; box-sizing: border-box; padding: 12px 14px 12px 40px; border-radius: 10px; border: 1px solid var(--border); background: rgba(0,0,0,.4);
+            color: #fff; font: inherit; font-size: 1rem; }
+        .jg-buscar input:focus { outline: none; border-color: var(--accent); }
+        .jg-buscar > i { position: absolute; left: 14px; top: 14px; color: var(--text-muted); }
+        .jg-resultados { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 20; max-height: 280px; overflow-y: auto; background: #141414;
+            border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 25px rgba(0,0,0,.6); }
+        .jg-resultados button { display: flex; width: 100%; align-items: center; gap: 8px; padding: 10px 14px; border: 0; border-bottom: 1px solid #222; background: none;
+            color: #fff; font: inherit; text-align: left; cursor: pointer; }
+        .jg-resultados button:last-child { border-bottom: 0; }
+        .jg-resultados button:hover:not(:disabled), .jg-resultados button:focus-visible { background: rgba(var(--accent-rgb), .12); outline: none; }
+        .jg-resultados button:disabled { color: var(--text-muted); cursor: not-allowed; }
+        .jg-resultados .id { color: var(--text-muted); font-size: .85rem; }
+        .jg-resultados .nota { margin-left: auto; font-size: .8rem; color: var(--text-muted); }
+        .jg-resultados .vacio { padding: 12px; text-align: center; color: var(--text-muted); }
+
+        .jg-elegido { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--accent);
+            background: rgba(var(--accent-rgb), .06); }
+        .jg-elegido .quien { flex: 1 1 160px; font-weight: bold; overflow-wrap: anywhere; }
+        .jg-elegido .quien span { color: var(--text-muted); font-weight: normal; margin-left: 4px; }
+        .jg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--accent);
+            background: var(--accent); color: #111; font: inherit; font-weight: bold; cursor: pointer; text-decoration: none; transition: background .2s ease; }
+        .jg-btn:hover:not(:disabled) { background: var(--accent-light); }
+        .jg-btn:disabled { opacity: .5; cursor: not-allowed; }
+        .jg-btn.gris { background: rgba(255,255,255,.05); border-color: #444; color: #fff; }
+        .jg-btn.gris:hover:not(:disabled) { border-color: var(--text-soft); background: rgba(255,255,255,.08); }
+
+        /* Tus duelos */
+        .jg-lista { display: grid; gap: 10px; }
+        .jg-duelo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: rgba(0,0,0,.3); }
+        .jg-duelo.nuevo { border-color: var(--mint); }
+        .jg-duelo .txt { flex: 1 1 200px; overflow-wrap: anywhere; }
+        .jg-duelo .txt small { display: block; color: var(--text-muted); margin-top: 2px; }
+        .jg-duelo > i { color: var(--accent); font-size: 1.2rem; }
+        .jg-duelo.nuevo > i { color: var(--mint); }
+
+        @media (max-width: 700px) {
+            .jg-grid { grid-template-columns: 1fr; gap: 14px; }
+            .jg-card { flex-direction: row; padding: 16px; text-align: left; }
+            .jg-card > span:last-child { align-items: flex-start; gap: 2px; }
+            .jg-card small { text-align: left; }
+            .jg-circ { width: 64px; height: 64px; font-size: 1.6rem; flex-shrink: 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TNG2QC64"
+    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+    <header></header>
+
+    <main class="jg-main">
+        <h1 class="jg-titulo">Juegos</h1>
+        <p class="jg-sub">Elige a qué jugar.</p>
+
+        <div class="jg-grid">
+            <button type="button" class="jg-card" id="jRuleta">
+                <span class="jg-circ"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i></span>
+                <span><b>Ruleta</b><small>Ruleta Toro en Discord.</small></span>
+            </button>
+            <button type="button" class="jg-card" id="jDuelo" aria-expanded="false" aria-controls="panelDuelo">
+                <span class="jg-circ"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span>
+                <span><b>Duelo</b><small>Tus figuritas contra las de otro.</small></span>
+            </button>
+            <a class="jg-card" href="impostor.html">
+                <span class="jg-circ"><i class="fa-solid fa-user-secret" aria-hidden="true"></i></span>
+                <span><b>Impostor</b><small>Hasta 10 jugadores.</small></span>
+            </a>
+        </div>
+
+        <section class="box jg-panel" id="panelDuelo" hidden>
+            <h2><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Retar a un duelo</h2>
+            <p>Escribe el nick o la ID de tu rival. Se juega aquí en la página con tus figuritas del álbum: le avisamos por Discord y tiene 5 minutos para aceptar. Los dos necesitan su Discord vinculado, al menos 100 ToroCoins y una carta de jugador repetida.</p>
+            <div class="jg-buscar">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" id="buscaRival" placeholder="Nick o ID del rival" autocomplete="off" maxlength="40" aria-label="Nick o ID del rival" aria-controls="resultadosRival">
+                <div class="jg-resultados" id="resultadosRival" hidden></div>
+            </div>
+            <div class="jg-elegido" id="rivalElegido" hidden>
+                <span class="quien" id="rivalNombre"></span>
+                <button type="button" class="jg-btn" id="btnRetar"><i class="fa-solid fa-hand-fist" aria-hidden="true"></i> Retar</button>
+                <button type="button" class="jg-btn gris" id="btnQuitarRival" aria-label="Elegir a otro"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+        </section>
+
+        <section class="box jg-panel" id="seccionMisDuelos" hidden>
+            <h2><i class="fa-solid fa-bell" aria-hidden="true"></i>Tus duelos</h2>
+            <div class="jg-lista" id="misDuelos"></div>
+        </section>
+    </main>
+
+    <footer>
+        <nav class="footer-links" aria-label="Enlaces legales">
+            <a href="terminos.html">Términos y Condiciones</a>
+            <a href="privacidad.html">Política de Privacidad</a>
+            <a href="mailto:torohaxball27@gmail.com">Contacto</a>
+        </nav>
+        <p>© 2026 ToroHax. Todos los derechos reservados.</p>
+    </footer>
+
+    <script src="torohax-ui.js"></script>
+    <script src="header.js"></script>
+    <script src="sidebar.js"></script>
+    <script>
+    // Juegos: la Ruleta Toro se juega en Discord; el Duelo se reta aquí (POST /api/duelo/retar) y se juega en duelo.html; el Impostor en
+    // impostor.html. "Tus duelos" (GET /api/duelo/mios, espera larga) muestra los retos y duelos de la página en curso.
+    (() => {
+        const API = 'https://torobot-izu5.onrender.com';
+        const ID = localStorage.getItem('toroHaxLoggedId'), TOKEN = localStorage.getItem('toroHaxToken');
+        const $ = s => document.querySelector(s);
+        const crear = (tag, clase, texto) => { const e = document.createElement(tag); if (clase) e.className = clase; if (texto != null) e.textContent = texto; return e; };
+        const icono = nombre => { const i = crear('i', `fa-solid ${nombre}`); i.setAttribute('aria-hidden', 'true'); return i; };
+        const limpiar = t => String(t || '').replace(/\*\*/g, '');
+        const pausa = ms => new Promise(r => setTimeout(r, ms));
+        let rival = null, desfase = 0, duelos = [];
+
+        function irALogin() {
+            sessionStorage.setItem('toroHaxVolver', 'juegos.html?duelo=1');
+            window.location.href = 'login.html';
+        }
+
+        $('#jRuleta').addEventListener('click', () => ThUI.alert('La Ruleta Toro se juega en el Discord de ToroHax: escribe /tororuleta y elige a tu rival. Cada uno apuesta figuritas o ToroCoins y quien sobrevive se lleva todo.', { title: 'Ruleta Toro' }));
+
+        function abrirDuelo() {
+            if (!ID || !TOKEN) {
+                ThUI.confirm('Inicia sesión para retar a alguien a un duelo.', { title: 'Duelo de cartas', okText: 'Iniciar sesión' }).then(ok => { if (ok) irALogin(); });
+                return;
+            }
+            const abierto = $('#panelDuelo').hidden;
+            $('#panelDuelo').hidden = !abierto;
+            $('#jDuelo').setAttribute('aria-expanded', String(abierto));
+            if (abierto) { $('#panelDuelo').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); $('#buscaRival').focus({ preventScroll: true }); }
+        }
+        $('#jDuelo').addEventListener('click', abrirDuelo);
+
+        // ---------- Buscar rival (la misma búsqueda de rankings.html) ----------
+        let espera = null, pedido = 0;
+        const resultados = $('#resultadosRival');
+        $('#buscaRival').addEventListener('input', e => {
+            const q = e.target.value.trim();
+            clearTimeout(espera);
+            if (q.length < 2) { resultados.hidden = true; return; }
+            espera = setTimeout(async () => {
+                const este = ++pedido;
+                try {
+                    const r = await fetch(`${API}/api/admin/search-players?q=${encodeURIComponent(q)}`).then(x => x.json());
+                    if (este !== pedido) return; // llegó una respuesta más nueva
+                    pintarResultados((r.success && r.players) || []);
+                } catch (err) { /* sin red: se vuelve a intentar al escribir */ }
+            }, 300);
+        });
+        $('#buscaRival').addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); const b = resultados.querySelector('button:not(:disabled)'); if (b && !resultados.hidden) b.click(); }
+            if (e.key === 'ArrowDown') { const b = resultados.querySelector('button:not(:disabled)'); if (b && !resultados.hidden) { e.preventDefault(); b.focus(); } }
+            if (e.key === 'Escape') resultados.hidden = true;
+        });
+        document.addEventListener('click', e => { if (!e.target.closest('.jg-buscar')) resultados.hidden = true; });
+
+        function pintarResultados(lista) {
+            resultados.replaceChildren();
+            lista.forEach(p => {
+                const yo = String(p.numericId) === String(ID), sinDiscord = !p.discordId;
+                const b = crear('button');
+                b.type = 'button';
+                b.disabled = yo || sinDiscord;
+                if (p.isVip) { const c = icono('fa-crown'); c.style.color = 'var(--gold)'; b.appendChild(c); }
+                b.append(crear('span', null, p.name), crear('span', 'id', `#${p.numericId}`));
+                if (b.disabled) b.appendChild(crear('span', 'nota', yo ? 'Tú' : 'Sin Discord'));
+                b.addEventListener('click', () => elegir(p));
+                b.addEventListener('keydown', e => {
+                    const lado = e.key === 'ArrowDown' ? 'nextElementSibling' : e.key === 'ArrowUp' ? 'previousElementSibling' : null;
+                    if (lado) { e.preventDefault(); let x = b[lado]; while (x && x.disabled) x = x[lado]; (x || $('#buscaRival')).focus(); }
+                });
+                resultados.appendChild(b);
+            });
+            if (!lista.length) resultados.appendChild(crear('div', 'vacio', 'No se encontró a nadie.'));
+            resultados.hidden = false;
+        }
+        function elegir(p) {
+            rival = p;
+            resultados.hidden = true;
+            $('#buscaRival').value = '';
+            $('#rivalNombre').replaceChildren(document.createTextNode(p.name), crear('span', null, `#${p.numericId}`));
+            $('#rivalElegido').hidden = false;
+            $('#btnRetar').focus();
+        }
+        $('#btnQuitarRival').addEventListener('click', () => { rival = null; $('#rivalElegido').hidden = true; $('#buscaRival').focus(); });
+
+        $('#btnRetar').addEventListener('click', async e => {
+            if (!rival) return;
+            const boton = e.currentTarget;
+            boton.disabled = true;
+            try {
+                const r = await fetch(`${API}/api/duelo/retar`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ numericId: Number(ID), token: TOKEN, rival: rival.numericId }) }).then(x => x.json());
+                if (r.code === 'session') { localStorage.clear(); return irALogin(); }
+                if (!r.success) return ThUI.alert(limpiar(r.message) || 'No se pudo crear el reto.', { title: 'Duelo de cartas', tone: 'error' });
+                window.location.href = `duelo.html?id=${encodeURIComponent(r.id)}`;
+            } catch (err) {
+                ThUI.alert('Sin conexión con el servidor. Inténtalo de nuevo.', { title: 'Duelo de cartas', tone: 'error' });
+            } finally { boton.disabled = false; }
+        });
+
+        // ---------- Tus duelos (espera larga) ----------
+        function pintarDuelos() {
+            const caja = $('#misDuelos');
+            caja.replaceChildren();
+            const ahora = Date.now() + desfase;
+            duelos.forEach(d => {
+                const recibido = d.estado === 'reto' && d.yo === 1, enviado = d.estado === 'reto' && d.yo === 0;
+                const fila = crear('div', `jg-duelo${recibido ? ' nuevo' : ''}`);
+                const txt = crear('div', 'txt', recibido ? `${d.rival} te reta a un duelo` : enviado ? `Esperando que ${d.rival} acepte tu reto` : `Duelo en curso contra ${d.rival}`);
+                if (d.expiraEn) {
+                    const seg = Math.max(0, Math.ceil((d.expiraEn - ahora) / 1000));
+                    txt.appendChild(crear('small', null, `Vence en ${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`));
+                }
+                const ir = crear('a', `jg-btn${recibido ? '' : ' gris'}`, recibido ? 'Ver el reto' : 'Abrir');
+                ir.href = `duelo.html?id=${encodeURIComponent(d.id)}`;
+                fila.append(icono(recibido ? 'fa-hand-fist' : 'fa-layer-group'), txt, ir);
+                caja.appendChild(fila);
+            });
+            $('#seccionMisDuelos').hidden = !duelos.length;
+        }
+        setInterval(() => { if (duelos.some(d => d.expiraEn)) pintarDuelos(); }, 1000);
+
+        async function seguirDuelos() {
+            let clave = '';
+            for (;;) {
+                if (document.hidden) await new Promise(r => document.addEventListener('visibilitychange', r, { once: true }));
+                const t0 = Date.now();
+                try {
+                    const r = await fetch(`${API}/api/duelo/mios?numericId=${encodeURIComponent(ID)}&token=${encodeURIComponent(TOKEN)}&espera=1&conocido=${encodeURIComponent(clave)}`).then(x => x.json());
+                    if (r.code === 'session' || (!r.success && !r.duelos)) return; // sesión vencida o backend sin la ruta
+                    if (Date.now() - t0 < 1500) desfase = r.ahora - Date.now();
+                    if (r.clave === clave) { await pausa(300); continue; }
+                    clave = r.clave;
+                    duelos = r.duelos;
+                    pintarDuelos();
+                } catch (err) { await pausa(15000); }
+            }
+        }
+        if (ID && TOKEN) seguirDuelos();
+        if (new URLSearchParams(location.search).get('duelo') === '1') abrirDuelo();
+    })();
+    </script>
+    <script src="rain.js"></script>
+</body>
+</html>

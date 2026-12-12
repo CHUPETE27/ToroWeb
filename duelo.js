@@ -270,7 +270,7 @@
         ['#vApuesta', '#vReyes', '#vJuego', '#historial'].forEach(s => { $(s).hidden = true; });
         $('#vEspera').hidden = false;
         ponerPartes($('#esperaTitulo'), ico('fa-layer-group', 'ico-def'), ' Duelo de cartas');
-        ponerTexto($('#esperaTexto'), `${limpiar(msg || 'Este duelo no está disponible.')} Para jugar uno, usa /duelo en el Discord de ToroHax y elige jugarlo en la página.`);
+        ponerTexto($('#esperaTexto'), `${limpiar(msg || 'Este duelo no está disponible.')} Para jugar uno, reta a alguien desde Juegos o usa /duelo en el Discord de ToroHax.`);
     }
 
     // ---------- Cartas ----------
@@ -343,9 +343,13 @@
     function pintarEspera() {
         const d = est.d;
         ponerPartes($('#esperaTitulo'), d.final ? ico('fa-flag-checkered', 'ico-oro') : ico('fa-layer-group', 'ico-def'), d.final ? ' Fin del duelo' : ' Duelo de cartas');
+        const reto = d.estado === 'reto' && !d.final;
+        $('#btnAceptarReto').hidden = $('#btnRechazarReto').hidden = !(reto && d.yo === 1);
+        $('#btnCancelarReto').hidden = !(reto && d.yo === 0);
         if (d.final) return ponerMd($('#esperaTexto'), d.final.texto);
-        $('#esperaTexto').textContent = d.estado === 'reto'
-            ? `Esperando que ${d.lados[1].nombre} acepte el duelo en Discord.` : 'Preparando el duelo…';
+        $('#esperaTexto').textContent = !reto ? 'Preparando el duelo…' : d.yo === 1
+            ? `${d.lados[0].nombre} te reta a un Duelo de cartas: cada uno elige en secreto una carta de jugador repetida como Rey y juegan por rondas con sus figuritas. Apuestan ToroCoins (mínimo ${fmt(d.minimo)}) y quien gane se lleva el pozo y una copia del Rey del otro.`
+            : `Esperando que ${d.lados[1].nombre} acepte el duelo. Le avisamos por Discord; también puede aceptarlo desde Juegos en torohax.cl.`;
     }
 
     // ---------- Apuesta ----------
@@ -771,7 +775,7 @@
     function tictac() {
         const d = est.d;
         if (!d) return;
-        const hasta = d.final ? 0 : d.estado === 'jugando' ? d.rondaHasta : ['apuesta', 'reyes'].includes(d.estado) ? d.expiraEn : 0;
+        const hasta = d.final ? 0 : d.estado === 'jugando' ? d.rondaHasta : ['reto', 'apuesta', 'reyes'].includes(d.estado) ? d.expiraEn : 0;
         const reloj = $('#dlReloj');
         reloj.hidden = !hasta;
         if (!hasta) return;
@@ -825,6 +829,9 @@
             accion({ accion: 'apuesta', monto: String(monto) }, e.submitter);
         });
         $('#btnAceptarApuesta').addEventListener('click', e => accion({ accion: 'aceptar', version: est.d.version }, e.currentTarget));
+        $('#btnAceptarReto').addEventListener('click', e => accion({ accion: 'aceptar_reto' }, e.currentTarget));
+        $('#btnRechazarReto').addEventListener('click', e => accion({ accion: 'rechazar' }, e.currentTarget));
+        $('#btnCancelarReto').addEventListener('click', e => accion({ accion: 'cancelar_reto' }, e.currentTarget));
         document.querySelectorAll('[data-cancelar]').forEach(b => b.addEventListener('click', async () => {
             if (await ThUI.confirm('¿Cancelar el duelo? Si ya apostaron, cada uno recupera lo suyo.', { okText: 'Cancelar duelo', cancelText: 'Seguir', danger: true })) accion({ accion: 'cancelar' }, b);
         }));
