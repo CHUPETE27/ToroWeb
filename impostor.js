@@ -220,8 +220,8 @@
         nick.append(crear('small', null, ` #${sec.numericId}`));
         const perfil = crear('button', 'im-btn gris');
         perfil.type = 'button';
-        perfil.append(icono('fa-solid fa-id-card'), ' Perfil completo');
-        perfil.addEventListener('click', () => ToroPerfil.abrir(sec.numericId));
+        perfil.append(icono('fa-solid fa-chart-pie'), ' Ver gráficos');
+        perfil.addEventListener('click', () => ToroPerfil.abrir(sec.numericId, { soloGraficos: true }));
         carta.append(foto, crear('div', 'etiqueta', s.soyImpostor ? 'El jugador secreto era' : 'Jugador secreto'), disc, nick, perfil);
     }
 

@@ -1417,6 +1417,10 @@ select.select-torohax option {
 .perfil-modal .list-box li i { color: var(--accent); width: 20px; text-align: center; margin-right: 8px; }
 .perfil-modal .list-box li strong { color: #fff; }
 .perfil-modal .chart-box-inner { background: #111; border: 1px solid #444; border-radius: 10px; }
+.perfil-modal.solo-graficos .modal-id-rank,
+.perfil-modal.solo-graficos .totales-bar,
+.perfil-modal.solo-graficos .modal-stats-grid,
+.perfil-modal.solo-graficos .chart-num-sub { display: none; }
 
 
 /* =========================================
