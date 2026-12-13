@@ -62,6 +62,8 @@
         .right-col { display: flex; flex-direction: column; gap: 20px; max-width: 100%;}
         
         .roster-container { max-height: 250px; overflow-y: auto; padding-right: 5px; }
+        .btn-limpiar-roles { display: none; width: 100%; margin: 0; }
+        .btn-limpiar-roles:hover:not(:disabled) { transform: scale(1.02); }
 
         /* Suspendidos: formulario de organizador debajo de la lista */
         .suspender-form { display: none; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
@@ -219,6 +221,9 @@
             </div>
 
             <div class="right-col">
+                <button type="button" id="btnLimpiarRoles" class="btn-estandar btn-danger btn-limpiar-roles" onclick="confirmarLimpiarRoles()">
+                    <i class="fa-solid fa-broom"></i> Limpiar
+                </button>
                 <div class="box list-box">
                     <h3><i class="fa-solid fa-clipboard-check"></i> Inscritos</h3>
                     <div class="roster-container">
@@ -702,10 +707,17 @@
                 }
 
                 if (dataGeneral.success) {
+                    const btnLimpiar = document.getElementById('btnLimpiarRoles');
                     if (dataGeneral.canEdit) {
                         isManager = true;
                         document.getElementById('btnEditar').style.display = 'block';
                         document.getElementById('managerButtons').style.display = 'flex';
+                        if (btnLimpiar) btnLimpiar.style.display = 'flex';
+                    } else {
+                        isManager = false;
+                        document.getElementById('btnEditar').style.display = 'none';
+                        document.getElementById('managerButtons').style.display = 'none';
+                        if (btnLimpiar) btnLimpiar.style.display = 'none';
                     }
 
                     equipoA_Global = dataGeneral.equipoA;
@@ -1088,6 +1100,40 @@
             confirmarAccionSegura(`¿Suspender a la ID #${id}? No podrá inscribirse al ToroMatch y, si estaba inscrito, pierde su cupo.`, async () => {
                 if (await cambiarSuspension({ accion: 'agregar', targetNumericId: id })) { input.value = ''; cargarTodoJunto(); }
             });
+        }
+
+        function confirmarLimpiarRoles() {
+            confirmarAccionSegura(
+                '¿Seguro que deseas limpiar todos los roles de Inscrito, Parche y Capitán en Discord? Los suspendidos no se limpiarán.',
+                limpiarRolesToroMatch
+            );
+        }
+
+        async function limpiarRolesToroMatch() {
+            const btn = document.getElementById('btnLimpiarRoles');
+            if (!btn || btn.disabled) return;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Limpiando...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('https://torobot-izu5.onrender.com/api/toromatch/limpiar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ numericId: loggedId, token: token })
+                });
+                const data = await res.json().catch(() => ({ success: false, message: "El servidor aún no tiene esta opción." }));
+                if (data.success) {
+                    cargarTodoJunto();
+                    ThUI.alert(data.message || "✅ Roles limpiados correctamente.");
+                } else {
+                    ThUI.alert(data.message || "No se pudieron limpiar los roles.");
+                }
+            } catch (e) {
+                ThUI.alert("Error de conexión al limpiar los roles.");
+            } finally {
+                btn.innerHTML = '<i class="fa-solid fa-broom"></i> Limpiar';
+                btn.disabled = false;
+            }
         }
 
         async function togglePresence(targetNumericId, btnElement) {
