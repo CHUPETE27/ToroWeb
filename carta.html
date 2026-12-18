@@ -758,6 +758,7 @@
             const p_asist = isTemp ? (playerData.temp_asistencias || 0) : (playerData.asistencias || 0);
             const p_ataj = isTemp ? (playerData.temp_atajadas || 0) : (playerData.atajadas || 0);
             const p_int = isTemp ? (playerData.temp_intercepciones || 0) : (playerData.intercepciones || 0);
+            const p_desp = isTemp ? (playerData.temp_despejes || 0) : (playerData.despejes || 0);
             const p_pts = isTemp ? (playerData.temp_puntajeTotal || 0) : (playerData.puntajeTotal || 0);
             const p_pasC = isTemp ? (playerData.temp_pasesCompletados || 0) : (playerData.pasesCompletados || 0);
             const p_pasP = isTemp ? (playerData.temp_pasesPerdidos || 0) : (playerData.pasesPerdidos || 0);
@@ -789,8 +790,10 @@
             const ptsPP = p_partidos > 0 ? p_pts / p_partidos : 0;
             const HAB = calcScale(ptsPP, 300);
 
+            // 60 % recuperaciones y 40 % despejes, como puntajeDefensa de bot.js: si cambias uno, cambia el otro
             const defPP = p_partidos > 0 ? p_int / p_partidos : 0;
-            const DEF = calcScale(defPP, 30.0);
+            const despPP = p_partidos > 0 ? p_desp / p_partidos : 0;
+            const DEF = Math.round(calcScale(defPP, 30.0) * 0.6 + calcScale(despPP, 6.0) * 0.4);
 
             let GK = 1;
             if (p_partidos_gk > 0) {

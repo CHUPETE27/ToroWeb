@@ -1279,7 +1279,8 @@
         pintarSobres();
         sonido.brillo('mitica');
         // El nombre de un equipo da la figurita de su escudo en vez de sobres
-        if (d.figurita) aviso(`🛡️ ¡Recibiste la figurita del escudo de ${d.figurita.nombre} (${d.figurita.cardId})! Pégala en el álbum.`, 'ok');
+        if (d.mensaje) aviso(d.mensaje, 'ok');
+        else if (d.figurita) aviso(`🛡️ ¡Recibiste la figurita del escudo de ${d.figurita.nombre} (${d.figurita.cardId})! Pégala en el álbum.`, 'ok');
         else aviso(`🎁 ¡Código canjeado! Recibiste ${d.recibidos === 1 ? 'un sobre' : `${fmt(d.recibidos)} sobres`}.`, 'ok');
     }
 

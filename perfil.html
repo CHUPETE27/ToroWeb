@@ -727,6 +727,7 @@
             const goles = isTemporada ? (p.temp_golesAnotados || 0) : (p.golesAnotados || 0);
             const asist = isTemporada ? (p.temp_asistencias || 0) : (p.asistencias || 0);
             const recup = isTemporada ? (p.temp_intercepciones || 0) : (p.intercepciones || 0);
+            const despejes = isTemporada ? (p.temp_despejes || 0) : (p.despejes || 0);
             const pasesC = isTemporada ? (p.temp_pasesCompletados || 0) : (p.pasesCompletados || 0);
             const pasesP = isTemporada ? (p.temp_pasesPerdidos || 0) : (p.pasesPerdidos || 0);
             const tirosArco = isTemporada ? (p.temp_tiros_arco || 0) : (p.tiros_arco || 0);
@@ -797,6 +798,7 @@
             const promGoles = partidos > 0 ? (goles / partidos).toFixed(2) : 0;
             const promAsist = partidos > 0 ? (asist / partidos).toFixed(2) : 0;
             const promDefensas = partidos > 0 ? (recup / partidos).toFixed(2) : 0;
+            const promDespejes = partidos > 0 ? (despejes / partidos).toFixed(2) : 0;
             
             const promAtajadas = partidos_gk > 0 ? (atajadas / partidos_gk).toFixed(2) : 0;
             const promGolesRec = partidos_gk > 0 ? (golesRec / partidos_gk).toFixed(2) : 0;
@@ -820,6 +822,7 @@
                 <li><span><i class="fa-solid fa-handshake"></i> Asistencias:</span> <strong>${asist}</strong></li>
                 <li><span><i class="fa-solid fa-right-left"></i> Pases Completos:</span> <strong>${pasesC}</strong></li>
                 <li><span><i class="fa-solid fa-shield-halved"></i> Recuperaciones:</span> <strong>${recup}</strong></li>
+                <li><span><i class="fa-solid fa-broom"></i> Despejes:</span> <strong>${despejes}</strong></li>
                 <li><span><i class="fa-solid fa-meteor"></i> Goles (Tiro Libre):</span> <strong>${golesTiroLibre}</strong></li>
                 <li><span><i class="fa-solid fa-bullseye"></i> Goles (Penal):</span> <strong>${golesPenal}</strong></li>
                 <li><span><i class="fa-solid fa-circle-dot"></i> Penales Lanzados:</span> <strong>${penalesLanzados}</strong></li>
@@ -843,6 +846,7 @@
                 <li><span><i class="fa-solid fa-right-left"></i> Pases:</span> <strong>${pasesC} ✅ / ${pasesP} ❌</strong></li>
                 <li><span><i class="fa-solid fa-crosshairs"></i> Tiros:</span> <strong>${tirosArco} ✅ / ${tirosErrados} ❌</strong></li>
                 <li><span><i class="fa-solid fa-shield-halved"></i> Recuperaciones:</span> <strong>${promDefensas} r/p</strong></li>
+                <li><span><i class="fa-solid fa-broom"></i> Despejes:</span> <strong>${promDespejes} d/p</strong></li>
             `;
 
             if (partidos > 0) {
@@ -871,7 +875,7 @@
                 const chartPenAtajadosData = { type: 'doughnut', data: { labels: ['Atajados', 'Goles Recibidos'], datasets: [{ data: [penalesAtajados, penalesGolesEnContra > 0 ? penalesGolesEnContra : 0], backgroundColor: ['#3498db', '#cc2a2a'], borderColor: '#111', borderWidth: 3 }] }, options: { legend: { position: 'bottom', labels: { fontColor: '#fff' } }, plugins: { datalabels: { color: '#111', font: { weight: 'bold' }, display: "function(context) { return context.dataset.data[context.dataIndex] > 0; }" } } } };
                 document.getElementById('chartPenalesAtajados').src = `https://quickchart.io/chart?w=300&h=250&c=${encodeURIComponent(JSON.stringify(chartPenAtajadosData))}&bkg=transparent`;
 
-                const pG = parseFloat(promGoles) * 16.5; const pA = parseFloat(promAsist) * 12; const pAt = parseFloat(promAtajadas) * 1.5; const pD = parseFloat(promDefensas) * 1;
+                const pG = parseFloat(promGoles) * 16.5; const pA = parseFloat(promAsist) * 12; const pAt = parseFloat(promAtajadas) * 1.5; const pD = parseFloat(promDefensas) * 0.6 + parseFloat(promDespejes) * 2; // 60 % recup. y 40 % despejes (x5): copia en perfil-modal.js y estiloJuego de duelo-cartas.js
                 const totalPromedios = pG + pA + pAt + pD;
 
                 if (totalPromedios > 0) {
@@ -888,7 +892,7 @@
                     else if (top1 === "atajadas") { posicionJugador = top2 === "goles" ? "Poli" : "Arquero"; }
                     document.getElementById('playerPosition').innerText = posicionJugador;
 
-                    const chartPieData = { type: 'pie', data: { labels: ['Goles', 'Asistencias', 'Atajadas', 'Recuperaciones'], datasets: [{ data: [Math.round((pG/totalPromedios)*100), Math.round((pA/totalPromedios)*100), Math.round((pAt/totalPromedios)*100), Math.round((pD/totalPromedios)*100)], backgroundColor: ['#8b1515', '#10af10', '#611161', '#2222a7'], borderColor: '#111', borderWidth: 2 }] }, options: { legend: { position: 'bottom', labels: { fontColor: '#fff' } }, plugins: { datalabels: { color: '#fff', font: { weight: 'bold'}, formatter: "function(value) { return value.toString().concat('%'); }", display: "function(context) { return context.dataset.data[context.dataIndex] > 0; }" } } } };
+                    const chartPieData = { type: 'pie', data: { labels: ['Goles', 'Asistencias', 'Atajadas', 'Recup. y despejes'], datasets: [{ data: [Math.round((pG/totalPromedios)*100), Math.round((pA/totalPromedios)*100), Math.round((pAt/totalPromedios)*100), Math.round((pD/totalPromedios)*100)], backgroundColor: ['#8b1515', '#10af10', '#611161', '#2222a7'], borderColor: '#111', borderWidth: 2 }] }, options: { legend: { position: 'bottom', labels: { fontColor: '#fff' } }, plugins: { datalabels: { color: '#fff', font: { weight: 'bold'}, formatter: "function(value) { return value.toString().concat('%'); }", display: "function(context) { return context.dataset.data[context.dataIndex] > 0; }" } } } };
                     document.getElementById('chartPie').src = `https://quickchart.io/chart?w=300&h=250&c=${encodeURIComponent(JSON.stringify(chartPieData))}&bkg=transparent`;
                 }
 

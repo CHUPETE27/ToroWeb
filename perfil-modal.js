@@ -117,7 +117,7 @@
 
             const v = campo => (temporada ? p[`temp_${campo}`] : p[campo]) || 0;
             const part = v('partidos'), ganados = v('ganados'), perdidos = v('perdidos'), mvps = v('mvps'), puntaje = v('puntajeTotal');
-            const goles = v('golesAnotados'), asist = v('asistencias'), recup = v('intercepciones'), pasesC = v('pasesCompletados'), pasesP = v('pasesPerdidos');
+            const goles = v('golesAnotados'), asist = v('asistencias'), recup = v('intercepciones'), despejes = v('despejes'), pasesC = v('pasesCompletados'), pasesP = v('pasesPerdidos');
             const golesTiroLibre = v('golesTiroLibre'), golesPenal = v('golesPenal'), penalesLanzados = v('penalesLanzados');
             const atajadas = v('atajadas'), partidos_gk = v('partidos_gk'), penalesAtajados = v('penalesAtajados'), penalesRecibidos = v('penalesRecibidos');
             const port0 = v('porteria_0'), golesRec = v('golesRecibidos'), tirosArco = v('tiros_arco'), tirosErrados = v('tiros_errados');
@@ -129,6 +129,7 @@
             const promAsist = part > 0 ? (asist / part).toFixed(2) : 0;
             const promAtajadas = partidos_gk > 0 ? (atajadas / partidos_gk).toFixed(2) : 0;
             const promDefensas = part > 0 ? (recup / part).toFixed(2) : 0;
+            const promDespejes = part > 0 ? (despejes / part).toFixed(2) : 0;
             const promGolesRec = partidos_gk > 0 ? (golesRec / partidos_gk).toFixed(2) : 0;
             const pasesTotales = pasesC + pasesP;
             const precisionPases = pasesTotales > 0 ? ((pasesC / pasesTotales) * 100).toFixed(1) : 0;
@@ -140,17 +141,18 @@
                 totales([['fa-calendar-check', 'Partidos', part], ['fa-check-circle', 'Victorias', ganados], ['fa-times-circle', 'Derrotas', perdidos],
                     ['fa-medal', 'MVPs', mvps], ['fa-percent', 'WinRate', `${winRate}%`]]);
                 filas('m_listEstadisticas', [['fa-star', 'Puntos', puntaje], ['fa-futbol', 'Goles Totales', goles], ['fa-crosshairs', 'Tiros Totales', tirosTotales],
-                    ['fa-handshake', 'Asistencias', asist], ['fa-right-left', 'Pases Completos', pasesC], ['fa-shield-halved', 'Recuperaciones', recup],
+                    ['fa-handshake', 'Asistencias', asist], ['fa-right-left', 'Pases Completos', pasesC], ['fa-shield-halved', 'Recuperaciones', recup], ['fa-broom', 'Despejes', despejes],
                     ['fa-shoe-prints', 'Goles (Tiro Libre)', golesTiroLibre], ['fa-bullseye', 'Goles (Penal)', golesPenal], ['fa-person-running', 'Penales Lanzados', penalesLanzados]]);
                 filas('m_listArquero', [['fa-calendar-check', 'Partidos (GK)', partidos_gk], ['fa-lock', 'Porterías en 0', port0], ['fa-hands', 'Atajadas', atajadas],
                     ['fa-hand-sparkles', 'Atajadas p/p', promAtajadas], ['fa-times-circle', 'Goles Recibidos', golesRec], ['fa-chart-line', 'Goles Recib. p/p', promGolesRec],
                     ['fa-hands-bound', 'Penales Atajados', penalesAtajados], ['fa-bullseye', 'Penales Recibidos', penalesRecibidos]]);
                 filas('m_listPromedios', [['fa-star', 'Puntos', `${promPuntos} p/p`], ['fa-futbol', 'Goles', `${promGoles} g/p`], ['fa-handshake', 'Asistencias', `${promAsist} a/p`],
-                    ['fa-right-left', 'Pases', `${pasesC} ✅ / ${pasesP} ❌`], ['fa-crosshairs', 'Tiros', `${tirosArco} ✅ / ${tirosErrados} ❌`], ['fa-shield-halved', 'Recuperaciones', `${promDefensas} r/p`]]);
+                    ['fa-right-left', 'Pases', `${pasesC} ✅ / ${pasesP} ❌`], ['fa-crosshairs', 'Tiros', `${tirosArco} ✅ / ${tirosErrados} ❌`], ['fa-shield-halved', 'Recuperaciones', `${promDefensas} r/p`],
+                    ['fa-broom', 'Despejes', `${promDespejes} d/p`]]);
             }
 
             if (part > 0) {
-                graficos({ promGoles, promAsist, promAtajadas, promDefensas, ganados, perdidos, mvps, pasesC, pasesP, pasesTotales, precisionPases, golesPenal, penalesLanzados, penalesAtajados, penalesRecibidos, goles, tirosArco, tirosTotales }, soloGraficos);
+                graficos({ promGoles, promAsist, promAtajadas, promDefensas, promDespejes, ganados, perdidos, mvps, pasesC, pasesP, pasesTotales, precisionPases, golesPenal, penalesLanzados, penalesAtajados, penalesRecibidos, goles, tirosArco, tirosTotales }, soloGraficos);
             } else {
                 $('m_noChartsMsg').style.display = 'block';
                 $('m_noChartsMsg').textContent = `⚠️ El jugador debe jugar al menos un partido en ${temporada ? 'esta temporada' : 'histórico'} para desbloquear los gráficos.`;
@@ -199,7 +201,7 @@
         const datosPenAtaj = soloGraficos ? proporciones([s.penalesAtajados, penalesGolesEnContra > 0 ? penalesGolesEnContra : 0]) : [s.penalesAtajados, penalesGolesEnContra > 0 ? penalesGolesEnContra : 0];
         grafico('m_chartPenalesAtajados', { type: 'doughnut', data: { labels: ['Atajados', 'Goles Recibidos'], datasets: [{ data: datosPenAtaj, backgroundColor: ['#3498db', '#cc2a2a'], borderColor: '#111', borderWidth: 3 }] }, options: { legend: { position: 'bottom', labels: { fontColor: '#fff' } }, plugins: { datalabels: soloGraficos ? { display: false } : { color: '#111', font: { weight: 'bold' }, display: 'function(context) { return context.dataset.data[context.dataIndex] > 0; }' } } } });
 
-        const pG = parseFloat(s.promGoles) * 16.5, pA = parseFloat(s.promAsist) * 12, pAt = parseFloat(s.promAtajadas) * 1.5, pD = parseFloat(s.promDefensas) * 1;
+        const pG = parseFloat(s.promGoles) * 16.5, pA = parseFloat(s.promAsist) * 12, pAt = parseFloat(s.promAtajadas) * 1.5, pD = parseFloat(s.promDefensas) * 0.6 + parseFloat(s.promDespejes) * 2; // copia de perfil.html
         const total = pG + pA + pAt + pD;
         if (total > 0) {
             if (!soloGraficos) {
@@ -215,7 +217,7 @@
             else if (top1 === 'atajadas') posicion = top2 === 'goles' ? 'Poli' : 'Arquero';
             $('m_position').textContent = posicion;
             const datosPie = soloGraficos ? proporciones([pG, pA, pAt, pD]) : [Math.round((pG / total) * 100), Math.round((pA / total) * 100), Math.round((pAt / total) * 100), Math.round((pD / total) * 100)];
-            grafico('m_chartPie', { type: 'pie', data: { labels: ['Goles', 'Asistencias', 'Atajadas', 'Recuperaciones'], datasets: [{ data: datosPie, backgroundColor: ['#8b1515', '#10af10', '#611161', '#2222a7'], borderColor: '#111', borderWidth: 2 }] }, options: { legend: { position: 'bottom', labels: { fontColor: '#fff' } }, plugins: { datalabels: soloGraficos ? { display: false } : { color: '#fff', font: { weight: 'bold' }, formatter: "function(value) { return value.toString().concat('%'); }", display: 'function(context) { return context.dataset.data[context.dataIndex] > 0; }' } } } });
+            grafico('m_chartPie', { type: 'pie', data: { labels: ['Goles', 'Asistencias', 'Atajadas', 'Recup. y despejes'], datasets: [{ data: datosPie, backgroundColor: ['#8b1515', '#10af10', '#611161', '#2222a7'], borderColor: '#111', borderWidth: 2 }] }, options: { legend: { position: 'bottom', labels: { fontColor: '#fff' } }, plugins: { datalabels: soloGraficos ? { display: false } : { color: '#fff', font: { weight: 'bold' }, formatter: "function(value) { return value.toString().concat('%'); }", display: 'function(context) { return context.dataset.data[context.dataIndex] > 0; }' } } } });
         } else {
             $('m_position').textContent = 'Sin definir';
         }
