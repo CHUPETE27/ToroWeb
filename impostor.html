@@ -87,6 +87,7 @@
         .im-barra.buenos { border-color: var(--mint); }
         .im-reloj { font-family: 'Anton', 'Oswald', sans-serif; font-size: 1.5rem; letter-spacing: 1px; color: var(--accent); min-width: 64px; text-align: center; }
         .im-reloj.poco { color: var(--red-light); }
+        .im-reloj:empty { display: none; }
         .im-cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 
         /* Chat de palabras y chat libre (la caja negra del boceto) */
@@ -141,7 +142,6 @@
         .im-carta .im-discord { color: var(--accent); font-weight: bold; font-size: 1.05rem; overflow-wrap: anywhere; }
         .im-carta .im-discord i { margin-right: 6px; }
         .im-carta .nick { font-size: 1.35rem; font-weight: bold; margin: 6px 0 16px; overflow-wrap: anywhere; }
-        .im-carta .nick small { color: var(--text-muted); font-weight: normal; }
         .im-carta.impostor .nick { color: var(--red-light); font-size: 1.8rem; letter-spacing: 3px; text-transform: uppercase; margin-top: 0; }
         .im-carta.impostor p { margin: 0; }
 
@@ -226,6 +226,7 @@
             <div class="box im-barra" id="barra">
                 <div class="estado" id="estadoTexto" aria-live="polite"></div>
                 <span class="im-reloj" id="reloj" aria-label="Tiempo"></span>
+                <button type="button" class="im-btn gris" id="btnSonido" title="Sonido" aria-label="Sonido" aria-pressed="true"></button>
                 <button type="button" class="im-btn" id="btnOtra" hidden><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Jugar otra vez</button>
                 <button type="button" class="im-btn rojo" data-salir><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Salir</button>
             </div>

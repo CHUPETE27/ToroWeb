@@ -18,7 +18,67 @@
     const PALABRA = /^[\p{L}\p{N}]+$/u;
     const COLORES = ['#5dc8e8', '#2df2c1', '#f1c40f', '#e67e22', '#9b59b6', '#e74c3c', '#1abc9c', '#3498db', '#ecf0f1', '#f39c12'];
 
-    const est = { s: null, chat: [], chatDesde: 0, partida: -1, desfase: 0, tab: 'palabras', vistoChat: 0, vistoPalabras: 0, estadoAntes: '', enviando: false, siguiendo: false };
+    const est = { s: null, chat: [], chatDesde: 0, partida: -1, desfase: 0, tab: 'palabras', vistoChat: 0, vistoPalabras: 0, estadoAntes: '', ticUltimo: 0, enviando: false, siguiendo: false };
+
+    // ---------- Sonidos (Web Audio, sin archivos, como el duelo) ----------
+    const sonido = (() => {
+        let ctx = null, salida = null;
+        let activo = localStorage.getItem('toroHaxImpostorSonido') !== '0';
+        function audio() {
+            if (!activo) return false;
+            if (!ctx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return false;
+                ctx = new AC();
+                salida = ctx.createGain();
+                salida.gain.value = 0.5;
+                salida.connect(ctx.destination);
+            }
+            // El navegador no deja sonar hasta el primer clic o tecla: lo de antes se pierde (en cola, sonaría todo junto al despertar)
+            if (ctx.state !== 'running') ctx.resume().catch(() => {});
+            return ctx.state === 'running';
+        }
+        function tono(t0, hz, dur, tipo, vol, hasta) {
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = tipo;
+            o.frequency.setValueAtTime(hz, t0);
+            if (hasta) o.frequency.exponentialRampToValueAtTime(hasta, t0 + dur);
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+            o.connect(g).connect(salida);
+            o.start(t0);
+            o.stop(t0 + dur + 0.05);
+        }
+        const notas = (hz, paso, dur, tipo, vol) => () => { if (audio()) hz.forEach((h, i) => tono(ctx.currentTime + i * paso, h, dur, tipo, vol)); };
+        return {
+            get activo() { return activo; },
+            alternar() { activo = !activo; localStorage.setItem('toroHaxImpostorSonido', activo ? '1' : '0'); audio(); },
+            despertar: audio,
+            miTurno: notas([784, 1047, 1319, 1047, 1319], 0.12, 0.35, 'triangle', 0.5),
+            otroTurno: notas([523, 659], 0.09, 0.18, 'triangle', 0.22),
+            empieza: notas([220, 277, 330, 440], 0.13, 0.5, 'triangle', 0.3),
+            votacion: notas([880, 660, 880, 660], 0.16, 0.25, 'triangle', 0.35),
+            empate: notas([440, 440], 0.2, 0.22, 'triangle', 0.3),
+            eliminado() { if (audio()) { tono(ctx.currentTime, 330, 0.7, 'sawtooth', 0.22, 80); tono(ctx.currentTime, 130, 0.5, 'sine', 0.6, 45); } },
+            victoria: notas([523, 659, 784, 1047, 1319], 0.13, 0.5, 'triangle', 0.35),
+            derrota: notas([392, 370, 330, 262], 0.22, 0.5, 'triangle', 0.35),
+            tic: notas([1200], 0, 0.05, 'square', 0.12)
+        };
+    })();
+    // Lo que cambió entre dos estados; al cargar la página (sin estado anterior) no suena nada
+    function sonar(antes, s) {
+        if (!antes) return;
+        if (s.estado === 'palabras') {
+            const turno = x => `${x.partida}:${x.ciclo}:${x.ronda}:${x.turno}`;
+            if (antes.estado !== 'palabras' || turno(antes) !== turno(s)) (s.turno === ID ? sonido.miTurno : sonido.otroTurno)();
+        } else if (antes.estado !== s.estado) {
+            if (s.estado === 'preparando') sonido.empieza();
+            else if (s.estado === 'votacion') sonido.votacion();
+            else if (s.estado === 'resultado') (s.eliminados[s.eliminados.length - 1].numericId == null ? sonido.empate : sonido.eliminado)();
+            else if (s.estado === 'fin') ((s.ganador === 'impostores') === s.soyImpostor ? sonido.victoria : sonido.derrota)();
+        }
+    }
 
     // ---------- Servidor ----------
     async function pedir(ruta, cuerpo) {
@@ -108,8 +168,10 @@
             else if (['preparando', 'palabras'].includes(s.estado)) est.tab = 'palabras';
             est.estadoAntes = s.estado;
         }
+        const antes = est.s;
         est.s = s;
         pintar();
+        sonar(antes, s);
     }
     function sinSala(titulo, texto) {
         SALA = '';
@@ -217,7 +279,6 @@
         const disc = crear('div', 'im-discord');
         disc.append(icono('fa-brands fa-discord'), sec.discord || 'Sin Discord');
         const nick = crear('div', 'nick', sec.nombre);
-        nick.append(crear('small', null, ` #${sec.numericId}`));
         const perfil = crear('button', 'im-btn gris');
         perfil.type = 'button';
         perfil.append(icono('fa-solid fa-chart-pie'), ' Ver gráficos');
@@ -380,6 +441,10 @@
         const ms = restante();
         r.textContent = reloj(ms);
         r.classList.toggle('poco', ms <= 10000);
+        // Los últimos 10 s, solo a quien le falta escribir o votar
+        const seg = Math.ceil(ms / 1000);
+        const falta = s.estado === 'palabras' ? s.turno === ID : s.estado === 'votacion' && s.miVoto == null && (jugador(ID) || {}).vivo;
+        if (falta && seg <= 10 && seg > 0 && seg !== est.ticUltimo) { est.ticUltimo = seg; sonido.tic(); }
     }
     setInterval(tic, 250);
 
@@ -393,6 +458,14 @@
     }));
     $('#btnEmpezar').addEventListener('click', e => accion({ accion: 'empezar' }, e.currentTarget));
     $('#btnOtra').addEventListener('click', e => accion({ accion: 'reiniciar' }, e.currentTarget));
+    function pintarSonido() {
+        const b = $('#btnSonido');
+        b.setAttribute('aria-pressed', String(sonido.activo));
+        b.replaceChildren(icono(`fa-solid ${sonido.activo ? 'fa-volume-high' : 'fa-volume-xmark'}`));
+    }
+    pintarSonido();
+    $('#btnSonido').addEventListener('click', () => { sonido.alternar(); pintarSonido(); });
+    ['click', 'keydown'].forEach(e => document.addEventListener(e, () => sonido.despertar(), { passive: true }));
     $('#btnCopiar').addEventListener('click', async e => {
         const b = e.currentTarget, enlace = $('#enlace');
         try { await navigator.clipboard.writeText(enlace.value); } catch (err) { enlace.select(); document.execCommand('copy'); }

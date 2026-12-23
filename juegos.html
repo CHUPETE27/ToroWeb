@@ -98,11 +98,11 @@
         <p class="jg-sub">Elige a qué jugar.</p>
 
         <div class="jg-grid">
-            <button type="button" class="jg-card" id="jRuleta">
+            <button type="button" class="jg-card" id="jRuleta" aria-expanded="false" aria-controls="panelRetar">
                 <span class="jg-circ"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i></span>
-                <span><b>Ruleta</b><small>Ruleta Toro en Discord.</small></span>
+                <span><b>Ruleta</b><small>Apuesta y sobrevive al tambor.</small></span>
             </button>
-            <button type="button" class="jg-card" id="jDuelo" aria-expanded="false" aria-controls="panelDuelo">
+            <button type="button" class="jg-card" id="jDuelo" aria-expanded="false" aria-controls="panelRetar">
                 <span class="jg-circ"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span>
                 <span><b>Duelo</b><small>Tus figuritas contra las de otro.</small></span>
             </button>
@@ -116,9 +116,9 @@
             </a>
         </div>
 
-        <section class="box jg-panel" id="panelDuelo" hidden>
-            <h2><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Retar a un duelo</h2>
-            <p>Escribe el nick o la ID de tu rival. Se juega aquí en la página con tus figuritas del álbum: le avisamos por Discord y tiene 5 minutos para aceptar. Los dos necesitan su Discord vinculado, al menos 100 ToroCoins y una carta de jugador repetida.</p>
+        <section class="box jg-panel" id="panelRetar" hidden>
+            <h2><i id="retarIcono" aria-hidden="true"></i><span id="retarTitulo"></span></h2>
+            <p id="retarTexto"></p>
             <div class="jg-buscar">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                 <input type="search" id="buscaRival" placeholder="Nick o ID del rival" autocomplete="off" maxlength="40" aria-label="Nick o ID del rival" aria-controls="resultadosRival">
@@ -150,8 +150,8 @@
     <script src="header.js"></script>
     <script src="sidebar.js"></script>
     <script>
-    // Juegos: la Ruleta Toro se juega en Discord; el Duelo se reta aquí (POST /api/duelo/retar) y se juega en duelo.html; el Impostor en
-    // impostor.html; y el BlackJack contra El Toro en blackjack.html. "Tus duelos" (GET /api/duelo/mios, espera larga) muestra los retos y duelos de la página en curso.
+    // Juegos: la Ruleta Toro y el Duelo se retan aquí (JUEGOS: su ruta y su página); el Impostor está en impostor.html y el BlackJack contra
+    // El Toro en blackjack.html. "Tus duelos" (GET /api/duelo/mios, espera larga) muestra los retos y duelos de la página en curso, de los dos.
     (() => {
         const API = 'https://torobot-izu5.onrender.com';
         const ID = localStorage.getItem('toroHaxLoggedId'), TOKEN = localStorage.getItem('toroHaxToken');
@@ -160,26 +160,36 @@
         const icono = nombre => { const i = crear('i', `fa-solid ${nombre}`); i.setAttribute('aria-hidden', 'true'); return i; };
         const limpiar = t => String(t || '').replace(/\*\*/g, '');
         const pausa = ms => new Promise(r => setTimeout(r, ms));
-        let rival = null, desfase = 0, duelos = [];
+        const JUEGOS = {
+            ruleta: { boton: '#jRuleta', ruta: '/api/ruleta-toro/retar', pagina: 'ruleta.html', nombre: 'Ruleta Toro', icono: 'fa-crosshairs', titulo: 'Retar a la Ruleta Toro', reta: 'te reta a la Ruleta Toro', enCurso: 'Ruleta Toro en curso contra',
+                texto: 'Escribe el nick o la ID de tu rival. Se juega aquí en la página: le avisamos por Discord y tiene 5 minutos para aceptar. Después cada uno apuesta figuritas o ToroCoins y quien sobrevive se lleva todo. Los dos necesitan su Discord vinculado.' },
+            duelo: { boton: '#jDuelo', ruta: '/api/duelo/retar', pagina: 'duelo.html', nombre: 'Duelo de cartas', icono: 'fa-layer-group', titulo: 'Retar a un duelo', reta: 'te reta a un duelo', enCurso: 'Duelo en curso contra',
+                texto: 'Escribe el nick o la ID de tu rival. Se juega aquí en la página con tus figuritas del álbum: le avisamos por Discord y tiene 5 minutos para aceptar. Los dos necesitan su Discord vinculado, al menos 100 ToroCoins y una carta de jugador repetida.' }
+        };
+        let rival = null, desfase = 0, duelos = [], elegido = null; // elegido: el juego del panel abierto
 
-        function irALogin() {
-            sessionStorage.setItem('toroHaxVolver', 'juegos.html?duelo=1');
+        function irALogin(juego) {
+            sessionStorage.setItem('toroHaxVolver', `juegos.html?retar=${juego}`);
             window.location.href = 'login.html';
         }
 
-        $('#jRuleta').addEventListener('click', () => ThUI.alert('La Ruleta Toro se juega en el Discord de ToroHax: escribe /tororuleta y elige a tu rival. Cada uno apuesta figuritas o ToroCoins y quien sobrevive se lleva todo.', { title: 'Ruleta Toro' }));
-
-        function abrirDuelo() {
+        function abrirRetar(juego) {
+            const J = JUEGOS[juego];
             if (!ID || !TOKEN) {
-                ThUI.confirm('Inicia sesión para retar a alguien a un duelo.', { title: 'Duelo de cartas', okText: 'Iniciar sesión' }).then(ok => { if (ok) irALogin(); });
+                ThUI.confirm('Inicia sesión para retar a alguien.', { title: J.nombre, okText: 'Iniciar sesión' }).then(ok => { if (ok) irALogin(juego); });
                 return;
             }
-            const abierto = $('#panelDuelo').hidden;
-            $('#panelDuelo').hidden = !abierto;
-            $('#jDuelo').setAttribute('aria-expanded', String(abierto));
-            if (abierto) { $('#panelDuelo').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); $('#buscaRival').focus({ preventScroll: true }); }
+            elegido = elegido === juego ? null : juego; // otro clic en el mismo lo cierra
+            $('#panelRetar').hidden = !elegido;
+            Object.entries(JUEGOS).forEach(([k, x]) => $(x.boton).setAttribute('aria-expanded', String(k === elegido)));
+            if (!elegido) return;
+            $('#retarIcono').className = `fa-solid ${J.icono}`;
+            $('#retarTitulo').textContent = J.titulo;
+            $('#retarTexto').textContent = J.texto;
+            $('#panelRetar').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            $('#buscaRival').focus({ preventScroll: true });
         }
-        $('#jDuelo').addEventListener('click', abrirDuelo);
+        Object.entries(JUEGOS).forEach(([k, x]) => $(x.boton).addEventListener('click', () => abrirRetar(k)));
 
         // ---------- Buscar rival (la misma búsqueda de rankings.html) ----------
         let espera = null, pedido = 0;
@@ -235,17 +245,17 @@
         $('#btnQuitarRival').addEventListener('click', () => { rival = null; $('#rivalElegido').hidden = true; $('#buscaRival').focus(); });
 
         $('#btnRetar').addEventListener('click', async e => {
-            if (!rival) return;
-            const boton = e.currentTarget;
+            if (!rival || !elegido) return;
+            const boton = e.currentTarget, juego = elegido, J = JUEGOS[juego];
             boton.disabled = true;
             try {
-                const r = await fetch(`${API}/api/duelo/retar`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                const r = await fetch(API + J.ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ numericId: Number(ID), token: TOKEN, rival: rival.numericId }) }).then(x => x.json());
-                if (r.code === 'session') { localStorage.clear(); return irALogin(); }
-                if (!r.success) return ThUI.alert(limpiar(r.message) || 'No se pudo crear el reto.', { title: 'Duelo de cartas', tone: 'error' });
-                window.location.href = `duelo.html?id=${encodeURIComponent(r.id)}`;
+                if (r.code === 'session') { localStorage.clear(); return irALogin(juego); }
+                if (!r.success) return ThUI.alert(limpiar(r.message) || 'No se pudo crear el reto.', { title: J.nombre, tone: 'error' });
+                window.location.href = `${J.pagina}?id=${encodeURIComponent(r.id)}`;
             } catch (err) {
-                ThUI.alert('Sin conexión con el servidor. Inténtalo de nuevo.', { title: 'Duelo de cartas', tone: 'error' });
+                ThUI.alert('Sin conexión con el servidor. Inténtalo de nuevo.', { title: J.nombre, tone: 'error' });
             } finally { boton.disabled = false; }
         });
 
@@ -255,16 +265,16 @@
             caja.replaceChildren();
             const ahora = Date.now() + desfase;
             duelos.forEach(d => {
-                const recibido = d.estado === 'reto' && d.yo === 1, enviado = d.estado === 'reto' && d.yo === 0;
+                const J = JUEGOS[d.juego], recibido = d.estado === 'reto' && d.yo === 1, enviado = d.estado === 'reto' && d.yo === 0;
                 const fila = crear('div', `jg-duelo${recibido ? ' nuevo' : ''}`);
-                const txt = crear('div', 'txt', recibido ? `${d.rival} te reta a un duelo` : enviado ? `Esperando que ${d.rival} acepte tu reto` : `Duelo en curso contra ${d.rival}`);
+                const txt = crear('div', 'txt', recibido ? `${d.rival} ${J.reta}` : enviado ? `Esperando que ${d.rival} acepte tu reto (${J.nombre})` : `${J.enCurso} ${d.rival}`);
                 if (d.expiraEn) {
                     const seg = Math.max(0, Math.ceil((d.expiraEn - ahora) / 1000));
                     txt.appendChild(crear('small', null, `Vence en ${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`));
                 }
                 const ir = crear('a', `jg-btn${recibido ? '' : ' gris'}`, recibido ? 'Ver el reto' : 'Abrir');
-                ir.href = `duelo.html?id=${encodeURIComponent(d.id)}`;
-                fila.append(icono(recibido ? 'fa-hand-fist' : 'fa-layer-group'), txt, ir);
+                ir.href = `${J.pagina}?id=${encodeURIComponent(d.id)}`;
+                fila.append(icono(recibido ? 'fa-hand-fist' : J.icono), txt, ir);
                 caja.appendChild(fila);
             });
             $('#seccionMisDuelos').hidden = !duelos.length;
@@ -282,13 +292,14 @@
                     if (Date.now() - t0 < 1500) desfase = r.ahora - Date.now();
                     if (r.clave === clave) { await pausa(300); continue; }
                     clave = r.clave;
-                    duelos = r.duelos;
+                    duelos = [...(r.ruletas || []).map(d => ({ ...d, juego: 'ruleta' })), ...r.duelos.map(d => ({ ...d, juego: 'duelo' }))];
                     pintarDuelos();
                 } catch (err) { await pausa(15000); }
             }
         }
         if (ID && TOKEN) seguirDuelos();
-        if (new URLSearchParams(location.search).get('duelo') === '1') abrirDuelo();
+        const retar = new URLSearchParams(location.search).get('retar');
+        if (Object.hasOwn(JUEGOS, retar)) abrirRetar(retar);
     })();
     </script>
     <script src="rain.js"></script>

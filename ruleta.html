@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-TNG2QC64');</script>
+    <!-- End Google Tag Manager -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruleta Toro - ToroHax</title>
+    <link rel="icon" type="image/png" href="logo_torohax.png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        if (!localStorage.getItem('toroHaxLoggedId') || !localStorage.getItem('toroHaxToken')) {
+            localStorage.clear();
+            sessionStorage.setItem('toroHaxVolver', 'ruleta.html' + location.search);
+            window.location.href = 'login.html';
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        :root { --carta-ar: 120.77 / 158.08; --alb: var(--accent); --naranja: #ff8826; }
+        main.rl-main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 100px 14px 60px; gap: 18px; }
+        .rl-main .box { width: 100%; }
+        .rl-main h2 { margin: 0 0 8px; }
+        .rl-main h2 i { color: var(--accent); margin-right: 6px; }
+        .rl-main p { color: var(--text-soft); line-height: 1.5; margin: 0 0 14px; }
+        .rl-cargando { color: var(--text-soft); padding: 40px; text-align: center; }
+
+        /* Botones planos (sin brillo) */
+        .rl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--accent);
+            background: var(--accent); color: #111; font: inherit; font-weight: bold; cursor: pointer; text-decoration: none; transition: background .2s ease; }
+        .rl-btn:hover:not(:disabled) { background: var(--accent-light); }
+        .rl-btn:disabled { opacity: .4; cursor: not-allowed; }
+        .rl-btn.gris { background: rgba(255,255,255,.05); border-color: #444; color: #fff; }
+        .rl-btn.gris:hover:not(:disabled) { border-color: var(--text-soft); background: rgba(255,255,255,.08); }
+        .rl-btn.rojo { background: rgba(var(--red-rgb), .18); border-color: var(--red-light); color: #fff; }
+        .rl-btn.rojo:hover:not(:disabled) { background: rgba(var(--red-rgb), .32); }
+        .rl-btn:focus-visible, .rl-carta:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+
+        .rl-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 18px; }
+        .rl-cab .vs { flex: 1 1 200px; font-weight: bold; font-size: 1.1rem; overflow-wrap: anywhere; }
+        .rl-cab .vs small { display: block; color: var(--accent); font-size: .75rem; letter-spacing: 2px; }
+        .rl-cab .vs span { color: var(--accent); margin: 0 6px; white-space: nowrap; }
+        .rl-reloj { font-family: 'Anton', 'Oswald', sans-serif; font-size: 1.5rem; letter-spacing: 1px; color: var(--accent); min-width: 64px; text-align: center; }
+        .rl-reloj.poco { color: var(--red-light); }
+
+        /* Apuestas */
+        .rl-apuestas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+        .rl-lado { padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: rgba(0,0,0,.3); min-width: 0; }
+        .rl-lado.listo { border-color: var(--mint); }
+        .rl-lado h3 { margin: 0 0 10px; font-size: 1rem; overflow-wrap: anywhere; }
+        .rl-lado .monedas { margin-bottom: 10px; font-weight: bold; }
+        .rl-lado .monedas i { color: var(--gold); margin-right: 6px; }
+        .rl-lado .estado { margin-top: 10px; font-size: .9rem; color: var(--text-muted); }
+        .rl-lado.listo .estado { color: var(--mint); }
+        .rl-cartas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+        .rl-elegir { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 10px; max-height: 460px; overflow-y: auto; padding: 4px; margin: 12px 0; }
+        .rl-carta { position: relative; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; min-width: 0; }
+        .rl-carta:disabled { cursor: default; opacity: .4; }
+        .rl-carta .n { position: absolute; top: -5px; right: -3px; z-index: 2; min-width: 24px; padding: 2px 6px; border-radius: 999px; background: #111; border: 1px solid var(--accent); font-size: .75rem; font-weight: bold; }
+        .rl-carta .quitar { border-color: var(--red-light); }
+        .rl-carta .texto { display: block; padding: 10px 4px; border: 1px solid var(--border); border-radius: 8px; font-size: .75rem; overflow-wrap: anywhere; }
+        .rl-campos { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+        .rl-campos label { color: var(--text-soft); font-size: .9rem; min-width: 0; }
+        .rl-campos input { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: rgba(0,0,0,.4); color: #fff; font: inherit; }
+        .rl-campos input:focus { outline: none; border-color: var(--accent); }
+        .rl-vacio { grid-column: 1 / -1; color: var(--text-muted); text-align: center; padding: 16px 0; }
+
+        /* Las figuritas (album.js las dibuja): copia de album.html */
+        .carta { position: relative; aspect-ratio: var(--carta-ar); width: 100%; border-radius: 6%/4.6%; }
+        .carta-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+        .carta-svg text { user-select: none; }
+        .carta .sello { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); background: linear-gradient(90deg, var(--accent-light), var(--mint)); color: #04282c;
+            font: 800 .5rem Montserrat, sans-serif; letter-spacing: .5px; padding: 2px 5px; border-radius: 6px; white-space: nowrap; }
+        .carta.r-cromatica .carta-svg { filter: hue-rotate(290deg); }
+        .carta-svg.arriba { position: absolute; inset: 0; pointer-events: none; }
+        .carta-video { position: absolute; left: 25.33%; top: 26.22%; width: 49.35%; height: 37.7%; border-radius: 50%; object-fit: cover; background: transparent; pointer-events: none; }
+        .carta-sticker { object-fit: contain; padding: 11%; box-sizing: border-box; }
+        .carta-emoji { display: flex; align-items: center; justify-content: center; container-type: size; overflow: hidden; line-height: 1; user-select: none; }
+        .carta-emoji span { font-size: 58cqmin; line-height: 1; }
+        .carta-emoji i { font-size: 46cqmin; color: var(--accent); }
+        .carta.mapa-h { aspect-ratio: 158.08 / 120.77; }
+
+        /* El juego: el tambor a la izquierda y la mesa (el boceto) */
+        .rl-juego { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; width: 100%; align-items: stretch; }
+        .rl-tambor { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+        .rl-tambor h2 { font-size: 1.3rem; }
+        /* Cada espacio del tambor: un cartucho (casquillo ::before y punta ::after) o vacío. Al dispararse, la punta sale y queda el casquillo */
+        .rl-balas { display: grid; gap: 8px; width: 172px; list-style: none; margin: 0; padding: 0; }
+        .rl-balas li { position: relative; height: 32px; border-radius: 999px 9px 9px 999px; border: 2px dashed #52656d; background: #0b1113; overflow: hidden; transition: opacity .35s ease; }
+        .rl-balas li.bala { border: 2px solid #3d4f57; }
+        .rl-balas li.bala::before, .rl-balas li.bala::after { content: ''; position: absolute; top: 4px; height: 20px; background: center / 100% 100% no-repeat; transition: transform .35s ease-in, opacity .35s ease; }
+        .rl-balas li.bala::before { left: 49px; width: 108px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 20'%3E%3Cpath fill='%23dba63f' d='M0 1h95v18H0z'/%3E%3Cpath fill='%23f7dc93' d='M0 4h95v3H0z'/%3E%3Cpath fill='%23a8742a' d='M0 14h95v5H0z'/%3E%3Cpath fill='%237c531c' d='M95 5h4v10h-4zM4 1h2v18H4z'/%3E%3Cpath fill='%23dba63f' d='M99 1h6q3 0 3 3v12q0 3-3 3h-6z'/%3E%3Cpath fill='%23a8742a' d='M99 14h9v2q0 3-3 3h-6z'/%3E%3C/svg%3E"); }
+        .rl-balas li.bala::after { left: 11px; width: 38px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 20'%3E%3Cpath fill='%23ff8826' d='M38 1.500V18.500H24Q7 17 0 10 7 3 24 1.500z'/%3E%3Cpath fill='%23ffc08a' d='M38 4.500V7H12Q17 4.700 25 4.500z'/%3E%3Cpath fill='%23c55a12' d='M38 14v4.500H24Q13 17.500 6 14z'/%3E%3C/svg%3E"); }
+        .rl-balas li.gastada { opacity: .3; }
+        .rl-balas li.bala.gastada { opacity: .45; }
+        .rl-balas li.bala.gastada::after { transform: translateX(-52px); opacity: 0; }
+        .rl-tambor p { margin: 0; font-size: .92rem; }
+        .rl-tambor .rl-btn { margin-top: auto; width: 100%; }
+        .rl-mesa { position: relative; min-height: 560px; border-radius: 20px; border: 1px solid var(--border); background: #000; overflow: hidden; }
+        .rl-aviso { position: absolute; left: 14px; right: 14px; top: 26px; text-align: center; font-size: 1.35rem; font-weight: bold; min-height: 3.4em; overflow-wrap: anywhere; }
+        .rl-aviso small { display: block; margin-top: 6px; color: var(--text-soft); font-size: .92rem; font-weight: normal; }
+        .rl-aviso.bang { color: var(--red-light); }
+        .rl-jug { position: absolute; top: 34%; width: 24%; display: grid; justify-items: center; gap: 10px; }
+        .rl-jug.izq { left: 2%; }
+        .rl-jug.der { right: 2%; }
+        .rl-foto { width: 128px; height: 128px; max-width: 100%; aspect-ratio: 1; border-radius: 50%; border: 4px solid #333; object-fit: cover; background: #c9d1da; color: #111;
+            display: grid; place-items: center; font-size: 2.6rem; font-weight: bold; text-transform: uppercase; transition: border-color .25s ease; }
+        .rl-jug.turno .rl-foto { border-color: var(--accent); }
+        .rl-jug.herido .rl-foto { border-color: var(--red-light); animation: rlGolpe .5s ease; }
+        .rl-jug.fuera .rl-foto { filter: grayscale(1); opacity: .5; }
+        .rl-jug .nom { font-weight: bold; max-width: 100%; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rl-vidas { display: flex; gap: 6px; font-size: 1.9rem; color: #c92d2a; }
+        .rl-vidas .no { color: #c9d1da; opacity: .55; }
+        .rl-pistola { position: absolute; top: 37%; left: 37%; width: 170px; margin-left: -85px; transition: left .5s cubic-bezier(.4,0,.2,1); pointer-events: none; }
+        /* El SVG apunta a la izquierda: girada, a la derecha */
+        .rl-pistola .giro { transition: transform .5s cubic-bezier(.4,0,.2,1); }
+        .rl-pistola.a-der .giro { transform: rotateY(180deg); }
+        .rl-pistola .mano { position: relative; }
+        .rl-pistola svg { display: block; width: 100%; height: auto; overflow: visible; }
+        .rl-pistola .fuego { position: absolute; right: 97%; top: -10%; width: 34%; opacity: 0; }
+        .rl-pistola.dispara .mano { animation: rlRetroceso .4s ease-out; }
+        .rl-pistola.dispara .fuego { animation: rlFuego .22s ease-out; }
+        .rl-pistola.dispara .corredera { animation: rlCorredera .3s ease-out; }
+        .rl-pistola.clic .mano { animation: rlClic .22s ease; }
+        .rl-tiros { position: absolute; left: 2%; right: 2%; bottom: 26px; display: flex; justify-content: space-between; gap: 12px; }
+        .rl-tiro { flex: 0 1 34%; min-width: 0; padding: 20px 8px; border: 0; border-radius: 24px; color: #111; font: inherit; font-size: 1.5rem; font-weight: bold; cursor: pointer; transition: filter .2s ease; }
+        .rl-tiro.yo { background: var(--naranja); }
+        .rl-tiro.rival { background: #d81b1b; color: #fff; }
+        .rl-tiro:hover:not(:disabled) { filter: brightness(1.12); }
+        .rl-tiro:disabled { opacity: .3; cursor: not-allowed; }
+        .rl-tiro:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+        .rl-piedad { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; width: min(340px, 90%); padding: 18px; border-radius: 14px; border: 1px solid var(--accent); background: #141414; text-align: center; }
+        .rl-piedad p { color: #fff; }
+        .rl-piedad .acciones { justify-content: center; }
+        @keyframes rlGolpe { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+        @keyframes rlRetroceso { 20% { transform: translateX(18px) rotate(16deg); } 100% { transform: none; } }
+        @keyframes rlFuego { 0% { opacity: 1; transform: scale(.4); transform-origin: right center; } 60% { opacity: 1; transform: scale(1.25); transform-origin: right center; } 100% { opacity: 0; } }
+        @keyframes rlCorredera { 25% { transform: translateX(34px); } 100% { transform: none; } }
+        @keyframes rlClic { 50% { transform: rotate(-4deg); } }
+
+        /* Final */
+        .rl-capa { position: fixed; inset: 0; z-index: 4000; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.75); }
+        .rl-final { width: min(460px, 100%) !important; text-align: center; background: #141414; }
+        .rl-final .titulo { font: 400 2.4rem 'Anton', 'Oswald', sans-serif; letter-spacing: 2px; margin-bottom: 10px; }
+        .rl-final .titulo.gana { color: var(--mint); }
+        .rl-final .titulo.pierde { color: var(--red-light); }
+        .rl-final p { white-space: pre-line; overflow-wrap: anywhere; }
+        .rl-final .acciones { justify-content: center; }
+
+        @media (max-width: 860px) {
+            .rl-juego { grid-template-columns: 1fr; }
+            .rl-tambor { order: 2; }
+            .rl-tambor .rl-btn { margin-top: 6px; }
+        }
+        @media (max-width: 600px) {
+            main.rl-main { padding: 90px 10px 50px; }
+            .rl-main .box { padding: 16px; }
+            .rl-apuestas { grid-template-columns: 1fr; }
+            .rl-campos { grid-template-columns: 1fr; }
+            .rl-elegir { grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); }
+            .rl-mesa { min-height: 450px; }
+            .rl-aviso { font-size: 1.1rem; top: 18px; }
+            .rl-cab .vs { flex-basis: 110px; }
+            .rl-foto { width: 74px; height: 74px; font-size: 1.8rem; border-width: 3px; }
+            .rl-jug { gap: 8px; }
+            .rl-jug .nom { font-size: .85rem; }
+            .rl-vidas { font-size: 1.25rem; gap: 4px; }
+            .rl-pistola { width: 74px; margin-left: -37px; top: 37%; }
+            .rl-tiro { flex-basis: 47%; font-size: 1.15rem; padding: 16px 6px; border-radius: 18px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .rl-pistola, .rl-pistola .giro { transition-duration: .01s; }
+            .rl-pistola .mano, .rl-pistola .corredera, .rl-jug.herido .rl-foto { animation: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TNG2QC64"
+    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+    <header></header>
+
+    <main class="rl-main">
+        <div class="rl-cargando" id="rlCargando"><i class="fa-solid fa-hourglass-start" aria-hidden="true"></i> Cargando la Ruleta...</div>
+
+        <div class="box rl-cab" id="rlCab" hidden>
+            <div class="vs"><small>RULETA TORO</small><b id="rlVs"></b></div>
+            <span class="rl-reloj" id="reloj" aria-label="Tiempo"></span>
+            <button type="button" class="rl-btn gris" id="btnSonido" title="Sonido" aria-label="Sonido" aria-pressed="true"></button>
+        </div>
+
+        <section class="box" id="vEspera" hidden>
+            <h2><i class="fa-solid fa-crosshairs" aria-hidden="true"></i><span id="esperaTitulo"></span></h2>
+            <p id="esperaTexto"></p>
+            <div class="acciones">
+                <button type="button" class="rl-btn" data-accion="aceptar_reto" hidden><i class="fa-solid fa-check" aria-hidden="true"></i> Aceptar duelo</button>
+                <button type="button" class="rl-btn rojo" data-accion="rechazar" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i> Rechazar</button>
+                <button type="button" class="rl-btn rojo" data-accion="cancelar_reto" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar reto</button>
+                <a class="rl-btn gris" href="juegos.html"><i class="fa-solid fa-dice" aria-hidden="true"></i> Juegos</a>
+            </div>
+        </section>
+
+        <section class="box" id="vApuesta" hidden>
+            <h2><i class="fa-solid fa-coins" aria-hidden="true"></i>Las apuestas</h2>
+            <p id="apuestaTexto"></p>
+            <div class="rl-apuestas"><div class="rl-lado" id="apuestaYo"></div><div class="rl-lado" id="apuestaRival"></div></div>
+            <div class="rl-campos">
+                <label>ToroCoins <span id="saldo"></span><input type="number" id="monedas" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+                <label>Tus figuritas<input type="search" id="buscar" placeholder="Buscar por nick o ID" autocomplete="off"></label>
+            </div>
+            <div class="rl-elegir" id="misCartas"></div>
+            <div class="acciones">
+                <button type="button" class="rl-btn gris" id="btnGuardar"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar mi apuesta</button>
+                <button type="button" class="rl-btn" id="btnAceptar"><i class="fa-solid fa-check" aria-hidden="true"></i> Aceptar las apuestas</button>
+                <button type="button" class="rl-btn rojo" id="btnCancelar"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar duelo</button>
+            </div>
+        </section>
+
+        <section class="rl-juego" id="vJuego" hidden>
+            <aside class="box rl-tambor" aria-label="El tambor">
+                <h2 id="rondaTitulo"></h2>
+                <ul class="rl-balas" id="balas" aria-hidden="true"></ul>
+                <p id="balasTexto"></p>
+                <button type="button" class="rl-btn gris" id="btnPiedad"><i class="fa-regular fa-flag" aria-hidden="true"></i> Pedir piedad</button>
+            </aside>
+            <div class="rl-mesa">
+                <div class="rl-aviso" id="aviso" role="status"></div>
+                <div class="rl-jug izq" id="jugYo"></div>
+                <div class="rl-jug der" id="jugRival"></div>
+                <div class="rl-pistola" id="pistola" aria-hidden="true"><div class="giro"><div class="mano">
+                    <svg class="fuego" viewBox="0 0 60 60"><path fill="#ff8826" d="M0 30 20 23 8 6 30 17 42 0 46 19 60 30 46 41 42 60 30 43 8 54 20 37Z"/><path fill="#ffe08a" d="M20 30 32 25 30 17 42 24 60 30 42 36 30 43 32 35Z"/></svg>
+                    <svg viewBox="0 18 384 256">
+                        <!-- Armazón, guardamonte, gatillo y cargador -->
+                        <path fill="none" stroke="#5f737e" stroke-width="10" d="M156 112V146Q156 176 186 176H232Q250 176 256 160"/>
+                        <path fill="none" stroke="#dce8ee" stroke-width="10" stroke-linecap="round" d="M222 118Q224 142 206 158"/>
+                        <path fill="#a9bcc6" d="M276 244H372V258Q372 268 362 268H286Q276 268 276 258Z"/>
+                        <path fill="#5f737e" d="M38 88H352L378 98Q386 104 376 111L354 118 370 236Q372 250 358 250H284Q272 250 270 238L252 140Q250 128 238 128H166Q152 128 146 118H52Q38 118 38 104Z"/>
+                        <path fill="#43545d" d="M38 104Q38 118 52 118H146Q152 128 166 128H238Q250 128 252 140L254 150 250 122Q248 112 236 112H38Z"/>
+                        <!-- Empuñadura -->
+                        <path fill="#2a555d" d="M272 132H338Q344 132 345 138L356 228Q357 238 348 238H292Q284 238 282 230L264 142Q263 132 272 132Z"/>
+                        <path stroke="#3d7580" stroke-width="5" d="M275 188 349 176M278 202 351 190M281 216 353 204M285 230 355 218"/>
+                        <circle cx="307" cy="158" r="13" fill="#5dc8e8"/><circle cx="307" cy="158" r="7" fill="#2a555d"/>
+                        <circle cx="186" cy="102" r="5" fill="#a9bcc6"/><circle cx="262" cy="106" r="5" fill="#a9bcc6"/>
+                        <!-- Cañón y martillo -->
+                        <path fill="#43545d" d="M0 48H14V72H0Z"/><path fill="#7f939e" d="M0 48H14V54H0Z"/>
+                        <path fill="#a9bcc6" d="M342 62 360 48Q374 50 370 64L360 90H342Z"/>
+                        <!-- La corredera: retrocede al disparar -->
+                        <g class="corredera">
+                            <path fill="#a9bcc6" d="M26 38 32 26H44L48 38ZM304 38 308 24H328V38Z"/>
+                            <path fill="#dce8ee" d="M18 36H328Q342 36 346 48L354 92H18Q8 92 8 82V46Q8 36 18 36Z"/>
+                            <path fill="#fff" d="M18 36H328Q336 36 341 42H9Q11 36 18 36Z"/>
+                            <path fill="#a9bcc6" d="M8 80H352L354 92H18Q8 92 8 82Z"/>
+                            <path fill="#43545d" d="M160 48H226Q230 48 230 52V66Q230 70 226 70H160Q156 70 156 66V52Q156 48 160 48Z"/><path fill="#ff8826" d="M166 56H188V64H166Q160 60 166 56Z"/><path fill="#dba63f" d="M188 55H222V65H188Z"/>
+                            <path stroke="#7f939e" stroke-width="6" d="M262 50 268 78M276 50 282 78M290 50 296 78M304 50 310 78M318 50 324 78"/>
+                            <path stroke="#a9bcc6" stroke-width="4" d="M30 62H136"/>
+                        </g>
+                    </svg>
+                </div></div></div>
+                <div class="rl-tiros">
+                    <button type="button" class="rl-tiro yo" data-tiro="dispararme">Dispararte</button>
+                    <button type="button" class="rl-tiro rival" data-tiro="disparar">Dispararle</button>
+                </div>
+                <div class="rl-piedad" id="piedad" hidden>
+                    <p id="piedadTexto"></p>
+                    <div class="acciones">
+                        <button type="button" class="rl-btn" data-accion="piedad_si">Aceptar piedad</button>
+                        <button type="button" class="rl-btn rojo" data-accion="piedad_no">Rechazar</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div class="rl-capa" id="capaFinal" role="dialog" aria-modal="true" aria-labelledby="finalTitulo" hidden>
+        <div class="box rl-final">
+            <div class="titulo" id="finalTitulo"></div>
+            <p id="finalTexto"></p>
+            <div class="acciones">
+                <button type="button" class="rl-btn gris" id="btnCerrarFinal">Ver la mesa</button>
+                <a class="rl-btn" href="juegos.html"><i class="fa-solid fa-dice" aria-hidden="true"></i> Juegos</a>
+            </div>
+        </div>
+    </div>
+
+    <svg id="albDefs" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"></svg>
+
+    <footer>
+        <nav class="footer-links" aria-label="Enlaces legales">
+            <a href="terminos.html">Términos y Condiciones</a>
+            <a href="privacidad.html">Política de Privacidad</a>
+            <a href="mailto:torohaxball27@gmail.com">Contacto</a>
+        </nav>
+        <p>© 2026 ToroHax. Todos los derechos reservados.</p>
+    </footer>
+
+    <script src="torohax-ui.js"></script>
+    <script src="header.js"></script>
+    <script src="sidebar.js"></script>
+    <script src="diseñador_bola.js"></script>
+    <script src="album.js" data-solo-cartas></script>
+    <script src="ruleta.js"></script>
+    <script src="rain.js"></script>
+</body>
+</html>
