@@ -25,7 +25,7 @@
 
     const est = {
         cat: null, rarezas: {}, rango: {}, porId: new Map(), orden: new Map(), videos: {},
-        premios: [], especiales: [], jugadores: [], toromundial: [], cromaticas: [], stickers: [], inicio: {},
+        premios: [], especiales: [], jugadores: [], toromundial: [], cromaticas: [], stickers: [], audios: [], inicio: {},
         estado: null, tienda: null, desfase: 0, vista: 'album', pagina: 0, paginas: [], paginaDe: new Map(),
         filtro: 'pegar', mostrar: 48, cant: 1, girando: false, abriendo: false, tpl: null
     };
@@ -33,7 +33,8 @@
     // 'v' parada; o un cuarto de un mapa en 2×2 ('ai', 'ad', 'bi', 'bd'). Cromática: jugada de
     // ToroMatch en video, id C<número>. Premio: carta de un premio de un jugador, id A<número> (n = nick, s = premio); la del Torero
     // lleva video (v) en vez de su foto. Trofeo de un premio: AP<número>, una carta parada con la foto entera (m = 'v'), pegada a sus
-    // ganadores. ToroMundial: M<número>, p = su lugar en la página. Sticker del Discord: CS<número>, st = imagen
+    // ganadores. ToroMundial: M<número>, p = su lugar en la página. Sticker del Discord: CS<número>, st = imagen. Audio del soundboard:
+    // CA<número>, snd = sound_id, emi/em = emoji
     const CUARTOS = ['ai', 'ad', 'bi', 'bd'];
     const esMapa = c => !!c.e && ['i', 'd', 'a', 'b', 'h', 'v', ...CUARTOS].includes(c.m);
     const esCromatica = c => /^C\d+$/.test(c.id);
@@ -41,6 +42,7 @@
     const esTrofeo = c => /^AP\d+$/.test(c.id);
     const esToroMundial = c => /^M\d+$/.test(c.id);
     const esSticker = c => /^CS\d+$/.test(c.id);
+    const esAudio = c => /^CA\d+$/.test(c.id);
     const conVideo = c => !!c.v || esCromatica(c);
     const MAPAS_POR_PAGINA = 3;
     // Ancho de un mapa de una sola carta en su fila, en cartas: la acostada mide lo mismo de alto que una parada (.mapa-sueltas)
@@ -158,11 +160,11 @@
     const colorRz = id => (est.rarezas[id] && est.rarezas[id].color) || '#888';
     const etiquetaCarta = c => (c.e ? c.id : `#${c.id}`);
 
-    // Una figurita que ya no está en el catálogo (jugador sin Discord, especial retirada, jugada borrada, premio perdido o sticker
-    // borrado): se muestra con lo que guardó
+    // Una figurita que ya no está en el catálogo (jugador sin Discord, especial retirada, jugada borrada, premio perdido, sticker
+    // o audio borrado): se muestra con lo que guardó
     const cartaFantasma = f => {
-        const tipo = (/^(CS|AP|[ECAM])(?=\d)/.exec(f.cardId) || [])[1] || '';
-        return { id: f.cardId, e: tipo ? 1 : 0, n: { E: 'ESPECIAL', C: 'CROMÁTICA', A: 'PREMIO', AP: 'TROFEO', M: 'TOROMUNDIAL', CS: 'STICKER' }[tipo] || `#${f.cardId}`, s: f.rolOrigen || '', r: f.rareza, fantasma: true };
+        const tipo = (/^(CS|CA|AP|[ECAM])(?=\d)/.exec(f.cardId) || [])[1] || '';
+        return { id: f.cardId, e: tipo ? 1 : 0, n: { E: 'ESPECIAL', C: 'CROMÁTICA', A: 'PREMIO', AP: 'TROFEO', M: 'TOROMUNDIAL', CS: 'STICKER', CA: 'AUDIO' }[tipo] || `#${f.cardId}`, s: f.rolOrigen || '', r: f.rareza, fantasma: true };
     };
     const cartaDe = f => est.porId.get(f.cardId) || cartaFantasma(f);
 
@@ -289,8 +291,8 @@
             g.append(fondo, svgAvatarHaxball(kit.colores.map(x => `#${x}`), kit.angulo, `#${kit.texto}`, CENTRO.cx, CENTRO.cy, CENTRO.r * 0.92));
             return svg;
         }
-        if (esSticker(c)) {
-            g.appendChild(fondo); // la imagen va encima (envolverCarta)
+        if (esSticker(c) || esAudio(c)) {
+            g.appendChild(fondo); // la imagen o el emoji va encima (envolverCarta)
             return svg;
         }
         if (conVideo(c)) {
@@ -361,6 +363,32 @@
         img.src = url;
         ponerEncima(div, svg, img);
     }
+    // Emoji asignado a un audio del soundboard: emoji custom del CDN de Discord, emoji unicode o ícono de sonido por defecto
+    function crearFallbackAudio() {
+        const box = crear('div', 'carta-video carta-emoji');
+        box.setAttribute('aria-hidden', 'true');
+        box.appendChild(crear('i', 'fa-solid fa-volume-high'));
+        return box;
+    }
+    function ponerAudioEmoji(div, svg, c) {
+        if (/^\d{5,25}$/.test(c.emi || '')) {
+            const img = crear('img', 'carta-video carta-sticker');
+            img.alt = '';
+            img.loading = 'lazy';
+            img.addEventListener('error', () => img.replaceWith(crearFallbackAudio()));
+            img.src = `https://cdn.discordapp.com/emojis/${c.emi}.webp?size=128&animated=true`;
+            ponerEncima(div, svg, img);
+            return;
+        }
+        if (c.em && typeof c.em === 'string') {
+            const box = crear('div', 'carta-video carta-emoji');
+            box.setAttribute('aria-hidden', 'true');
+            box.appendChild(crear('span', null, c.em));
+            ponerEncima(div, svg, box);
+            return;
+        }
+        ponerEncima(div, svg, crearFallbackAudio());
+    }
     const reproducir = el => el.querySelectorAll('video.carta-video').forEach(v => v.play().catch(() => {}));
     const pausar = el => el.querySelectorAll('video.carta-video').forEach(v => v.pause());
 
@@ -374,6 +402,7 @@
         if (v) ponerVideo(div, svg, v);
         const st = esSticker(c) && urlSticker(c);
         if (st) ponerSticker(div, svg, st);
+        else if (esAudio(c)) ponerAudioEmoji(div, svg, c);
         if (exclusiva) div.appendChild(crear('span', 'sello', 'EXCLUSIVA'));
         if (o.cantidad > 1) div.appendChild(crear('span', 'cant', `×${o.cantidad}`));
         if (o.noTiene) div.classList.add('no-tiene');
@@ -490,6 +519,70 @@
         };
     })();
 
+    // Reproductor de audios cromáticos (CA#): se baja por fetch() para aprovechar Cache-Control immutable (y Cloudflare)
+    // sin peticiones Range repetidas; el blob URL queda en RAM durante la sesión para repetirlo al instante
+    const audioCarta = (() => {
+        const blobs = new Map();
+        let actual = null, botonActivo = null, seq = 0;
+
+        const marcar = (b, sonando, cargando) => {
+            if (!b || !b.isConnected) return;
+            b.classList.toggle('sonando', !!sonando);
+            b.disabled = !!cargando;
+            const ico = cargando ? 'fa-spinner fa-spin' : sonando ? 'fa-stop' : 'fa-volume-high';
+            const txt = cargando ? ' Cargando...' : sonando ? ' Detener sonido' : ' Reproducir sonido';
+            b.replaceChildren(crear('i', `fa-solid ${ico}`), document.createTextNode(txt));
+        };
+
+        function detener() {
+            seq++;
+            if (actual) {
+                actual.onended = actual.onerror = null;
+                actual.pause();
+                actual.currentTime = 0;
+                actual = null;
+            }
+            if (botonActivo) { marcar(botonActivo, false, false); botonActivo = null; }
+        }
+
+        async function cargarBlob(soundId) {
+            if (blobs.has(soundId)) return blobs.get(soundId);
+            const r = await fetch(`${API}/api/album/sonidos/${soundId}`);
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            const url = URL.createObjectURL(await r.blob());
+            blobs.set(soundId, url);
+            return url;
+        }
+
+        async function reproducirSonido(c, boton, { auto = false } = {}) {
+            const soundId = /^\d{15,25}$/.test(c.snd || '') ? c.snd : '';
+            if (!soundId) return;
+            if (boton && boton === botonActivo && actual && !actual.paused) { detener(); return; }
+            detener();
+            const turno = ++seq;
+            botonActivo = boton || null;
+            const yaEnRam = blobs.has(soundId);
+            if (!yaEnRam) marcar(botonActivo, false, true);
+            try {
+                const url = yaEnRam ? blobs.get(soundId) : await cargarBlob(soundId);
+                if (turno !== seq) return;
+                const a = new Audio(url);
+                a.volume = typeof c.vol === 'number' && c.vol >= 0.05 && c.vol <= 1 ? c.vol : 1;
+                actual = a;
+                a.onended = () => { if (turno === seq) detener(); };
+                a.onerror = () => { if (turno === seq) { detener(); if (!auto) aviso('No se pudo reproducir el sonido.', 'error'); } };
+                marcar(botonActivo, true, false);
+                await a.play();
+            } catch (e) {
+                if (turno !== seq) return;
+                detener();
+                if (!auto) aviso(e && e.name === 'NotSupportedError' ? 'Este navegador no soporta el formato de este audio.' : 'No se pudo reproducir el sonido.', 'error');
+            }
+        }
+
+        return { reproducir: reproducirSonido, detener };
+    })();
+
     // ---------- Avisos ----------
     let avisoTimer = null;
     function aviso(msg, tipo) {
@@ -549,8 +642,8 @@
 
     // Secciones en orden (cada una empieza en una página nueva). En Especiales, cada grupo (camisetas, escudos, mapas…) va en sus
     // propias páginas. ToroMundial son dos páginas con su propio orden (p de cada carta)
-    const NOMBRE_SECCION = { premios: 'Premios', especiales: 'Especiales', jugadores: 'Jugadores', toromundial: 'ToroMundial', toromatch: 'ToroMatch', stickers: 'Stickers' };
-    const seccionDe = c => (esPremio(c) ? 'premios' : esToroMundial(c) ? 'toromundial' : esSticker(c) ? 'stickers' : esCromatica(c) ? 'toromatch' : c.e ? 'especiales' : 'jugadores');
+    const NOMBRE_SECCION = { premios: 'Premios', especiales: 'Especiales', jugadores: 'Jugadores', toromundial: 'ToroMundial', toromatch: 'ToroMatch', stickers: 'Stickers', audios: 'Audios' };
+    const seccionDe = c => (esPremio(c) ? 'premios' : esToroMundial(c) ? 'toromundial' : esSticker(c) ? 'stickers' : esAudio(c) ? 'audios' : esCromatica(c) ? 'toromatch' : c.e ? 'especiales' : 'jugadores');
     const TITULO_GRUPO = { camisetas: 'CAMISETAS', escudos: 'ESCUDOS', especiales: 'ESPECIALES' };
     const LUGARES_PAG1 = ['logo', 'mapa', 'banner', 'mejor'];
 
@@ -618,6 +711,7 @@
         if (pag2.length) poner({ tipo: 'tm7', seccion: 'toromundial', titulo: 'TOROMUNDIAL · 7 IDEAL', cartas: pag2 }, pag2);
         agregar(est.cromaticas, 'toromatch', 'TOROMATCH');
         agregar(est.stickers, 'stickers', 'STICKERS');
+        agregar(est.audios, 'audios', 'AUDIOS');
         if (paginas.length % 2) paginas.push({ tipo: 'contra' });
         est.paginas = paginas;
     }
@@ -937,13 +1031,16 @@
         // El vuelo de pegar deja la ventana transparente (fill: forwards): si no se cancela, la próxima se abre invisible
         capa.getAnimations({ subtree: true }).forEach(a => a.cancel());
         pausar(capa);
+        audioCarta.detener();
         capa.hidden = true;
     }
 
     function abrirCapaCarta(c, opciones = {}) {
+        audioCarta.detener();
         const vars = variantes(c.id).sort((a, b) => est.rango[a.rareza] - est.rango[b.rareza]);
         const enAlbum = est.porId.has(c.id) && !c.fantasma;
         let elegida = opciones.key || pegadaDe(c.id) || ((vars.find(v => v.rareza === c.r) || vars[0] || {}).key) || null;
+        let yaAutoAudio = false;
         const capa = $('#capaCarta');
         capa.hidden = false;
         const pintar = () => {
@@ -977,6 +1074,15 @@
                 info.appendChild(caja);
             }
             const botones = crear('div', 'capa-botones');
+            const tieneAudio = esAudio(c) && /^\d{15,25}$/.test(c.snd || '');
+            let bAudio = null;
+            if (f && tieneAudio) {
+                bAudio = crear('button', 'btn-alb btn-audio-carta');
+                bAudio.type = 'button';
+                bAudio.append(crear('i', 'fa-solid fa-volume-high'), document.createTextNode(' Reproducir sonido'));
+                bAudio.addEventListener('click', () => audioCarta.reproducir(c, bAudio));
+                botones.appendChild(bAudio);
+            }
             if (f && enAlbum && pegada !== f.key) {
                 const b = crear('button', 'btn-alb lleno');
                 b.type = 'button';
@@ -1010,6 +1116,10 @@
             cerrar.addEventListener('click', cerrarCapa);
             botones.appendChild(cerrar);
             info.appendChild(botones);
+            if (bAudio && sonido.activo && !yaAutoAudio) {
+                yaAutoAudio = true;
+                audioCarta.reproducir(c, bAudio, { auto: true });
+            }
         };
         pintar();
     }
@@ -1474,7 +1584,7 @@
 
         $('#btnPorPegar').addEventListener('click', irAPorPegar);
         $('#btnIndice').addEventListener('click', abrirIndice);
-        $('#btnSonido').addEventListener('click', () => { sonido.alternar(); pintarSonido(); });
+        $('#btnSonido').addEventListener('click', () => { if (!sonido.alternar()) audioCarta.detener(); pintarSonido(); });
         document.addEventListener('pointerdown', () => sonido.despertar(), { passive: true });
 
         const capa = $('#capaCarta');
@@ -1527,7 +1637,7 @@
             usarCatalogo(cat, videos);
             const deSeccion = sec => cat.cartas.filter(c => seccionDe(c) === sec);
             Object.assign(est, { premios: deSeccion('premios'), especiales: deSeccion('especiales'), jugadores: deSeccion('jugadores'),
-                toromundial: deSeccion('toromundial'), cromaticas: deSeccion('toromatch'), stickers: deSeccion('stickers') });
+                toromundial: deSeccion('toromundial'), cromaticas: deSeccion('toromatch'), stickers: deSeccion('stickers'), audios: deSeccion('audios') });
             document.querySelectorAll('#libroSecciones [data-ir]').forEach(b => {
                 if (b.dataset.ir !== 'portada') b.hidden = !cat.cartas.some(c => seccionDe(c) === b.dataset.ir);
             });

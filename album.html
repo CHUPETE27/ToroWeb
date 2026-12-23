@@ -100,6 +100,12 @@
         .carta.no-tiene .carta-video { filter: grayscale(1) brightness(.45); }
         /* Sticker del Discord: entero dentro del círculo */
         .carta-sticker { object-fit: contain; padding: 11%; box-sizing: border-box; }
+        /* Emoji de un audio del Discord: centrado dentro del círculo y escalado al tamaño de la carta */
+        .carta-emoji { display: flex; align-items: center; justify-content: center; container-type: size; overflow: hidden; line-height: 1; user-select: none; }
+        .carta-emoji span { font-size: 2rem; font-size: 58cqmin; line-height: 1; }
+        .carta-emoji i { font-size: 1.7rem; font-size: 46cqmin; color: var(--alb); }
+        .btn-audio-carta.sonando { border-color: var(--mint); background: rgba(var(--mint-rgb), .2); color: var(--mint); }
+        .btn-audio-carta.sonando i { animation: pulse 1s ease-in-out infinite; }
         /* Mitades de un mapa (o de un banner a lo alto): esquinas redondeadas solo por fuera */
         .carta.mapa-i { border-radius: 6% 0 0 6% / 4.6% 0 0 4.6%; }
         .carta.mapa-d { border-radius: 0 6% 6% 0 / 0 4.6% 4.6% 0; }
@@ -493,6 +499,7 @@
                         <button data-ir="toromundial" hidden>ToroMundial</button>
                         <button data-ir="toromatch" hidden>ToroMatch</button>
                         <button data-ir="stickers" hidden>Stickers</button>
+                        <button data-ir="audios" hidden>Audios</button>
                     </div>
                     <button class="btn-alb btn-por-pegar" id="btnPorPegar" title="Ir a la siguiente figurita que puedes pegar"><i class="fa-solid fa-note-sticky"></i> Para pegar <b id="numPorPegar">0</b></button>
                     <form class="libro-buscar" id="libroBuscar">

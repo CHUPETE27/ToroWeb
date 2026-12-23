@@ -282,6 +282,12 @@
                 </div>
             </div>
 
+            <div class="box">
+                <h3><i class="fa-solid fa-flask"></i> Programa nuevo (en pruebas, solo admins)</h3>
+                <p style="color: #bdc3c7; text-align: center; margin-bottom: 20px; font-size: 0.95rem;">Para Windows 10 u 11 de 64 bits. No lo compartas: con otra cuenta no deja entrar. Si Windows muestra un aviso, pulsa "Más información" y luego "Ejecutar de todas formas".</p>
+                <button class="btn-estandar" style="background:#5dc8e8; color:#111;" id="btnNativo" onclick="descargarNativo()"><i class="fa-solid fa-download"></i> Descargar</button>
+            </div>
+
         </div>
     </main>
 
@@ -427,6 +433,25 @@
                 await ThUI.alert("Error de conexión al verificar permisos.", { tone: 'error' });
                 window.location.href = 'index.html';
             });
+        }
+
+        // El enlace dura unos minutos y solo se le da a una sesión de admin (POST /api/nativo/descargar)
+        async function descargarNativo() {
+            const btn = document.getElementById('btnNativo');
+            btn.disabled = true;
+            try {
+                const r = await fetch('https://torobot-izu5.onrender.com/api/nativo/descargar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ numericId: loggedId, token: token })
+                });
+                const data = await r.json();
+                if (data.success && /^https:\/\//.test(data.url)) window.location.href = data.url;
+                else await ThUI.alert(data.message || 'No se pudo descargar.', { tone: 'error' });
+            } catch (e) {
+                await ThUI.alert('No se pudo conectar con el servidor. Intenta en unos minutos.', { tone: 'error' });
+            }
+            btn.disabled = false;
         }
 
         function switchMainView(view) {
