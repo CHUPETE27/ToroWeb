@@ -726,7 +726,7 @@
 
         function getRankEmoji(elo, partidos) {
             if (partidos < 10) return "⛔";
-            const e = elo || 200;
+            const e = elo ?? 200;
             if (e < 360) return "🐓";
             if (e < 810) return "🦙";
             if (e < 1400) return "🐑";
@@ -769,7 +769,7 @@
             const p_penAtaj = isTemp ? (playerData.temp_penalesAtajados || 0) : (playerData.penalesAtajados || 0);
             const p_penRec = isTemp ? (playerData.temp_penalesRecibidos || 0) : (playerData.penalesRecibidos || 0);
 
-            const elo = playerData.elo || 200;
+            const elo = playerData.elo ?? 200;
             
             const calcScale = (val, max) => {
                 let ratio = Math.min(1, Math.max(0, val / max));

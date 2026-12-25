@@ -746,7 +746,7 @@
             const penalesAtajados = isTemporada ? (p.temp_penalesAtajados || 0) : (p.penalesAtajados || 0);
             const penalesRecibidos = isTemporada ? (p.temp_penalesRecibidos || 0) : (p.penalesRecibidos || 0);
 
-            const elo = p.elo || 200;
+            const elo = p.elo ?? 200;
             const rankData = processRankData(elo, p.temp_partidos || 0);
 
             if (!isTemporada) {

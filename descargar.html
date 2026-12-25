@@ -24,6 +24,14 @@
     <header></header>
 
     <main class="descarga-wrapper" style="margin-top: 5.5rem;">
+        <!-- ToroHax 2.0 (Windows). Sale solo según la etapa del servidor (`acceso` de /api/nativo/version): antes de su fecha no se
+             muestra, primero es para los VIP y después para todos -->
+        <section class="box descarga-panel descarga-hero" id="nuevo" aria-labelledby="nuevo-titulo" hidden>
+            <h2 id="nuevo-titulo" style="font-size: 1.9rem;">ToroHax 2.0</h2>
+            <p id="nuevo-texto" style="margin: 0 0 18px;"></p>
+            <button type="button" class="btn-estandar btn-abrir" id="nuevo-bajar" style="display: block; margin: 0 auto;"><i class="fa-brands fa-windows" aria-hidden="true"></i> Descargar ToroHax 2.0</button>
+        </section>
+
         <section class="box descarga-panel descarga-hero" aria-labelledby="descarga-titulo">
             <h1 id="descarga-titulo">Descargar cliente</h1>
 
@@ -107,7 +115,48 @@
             }
         }
 
-        function cargarVersion() {
+        // El enlace dura unos minutos y el servidor solo se lo da a una cuenta que pueda usarlo (admins, VIP o, en su fecha, todos)
+        async function bajarNuevo() {
+            const numericId = Number(localStorage.getItem('toroHaxLoggedId')), token = localStorage.getItem('toroHaxToken');
+            const entrar = () => { sessionStorage.setItem('toroHaxVolver', 'descargar.html'); window.location.href = 'login.html'; };
+            if (!numericId || !token) return entrar();
+            const btn = document.getElementById('nuevo-bajar');
+            btn.disabled = true;
+            try {
+                const r = await fetch(API_DESCARGA + '/api/nativo/descargar', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ numericId, token })
+                });
+                const data = await r.json();
+                if (data.success && /^https:\/\//.test(data.url)) window.location.href = data.url;
+                else if (r.status === 401) entrar();
+                else await ThUI.alert(data.message || 'No se pudo descargar.', { tone: 'error' });
+            } catch (e) {
+                await ThUI.alert('No se pudo conectar con el servidor. Intenta en unos minutos.', { tone: 'error' });
+            }
+            btn.disabled = false;
+        }
+
+        // Devuelve true si las novedades que van son las de ToroHax 2.0
+        async function aplicarEtapa() {
+            let d;
+            try { d = await (await fetch(API_DESCARGA + '/api/nativo/version')).json(); } catch (e) { return false; }
+            const texto = document.getElementById('nuevo-texto'), btn = document.getElementById('nuevo-bajar');
+            if (d.acceso === 'vip') {
+                const f = d.todosDesde ? new Date(d.todosDesde) : null;
+                texto.textContent = 'El nuevo (y más guapetón) programa para Windows 10 y 11 de 64 bits ya está disponible para los VIP.' +
+                    (f ? ' Se abre a todos el ' + f.toLocaleDateString('es-CL', { day: 'numeric', month: 'long' }) + ' a las ' + f.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false }) + ' (tu hora).' : '');
+                btn.onclick = bajarNuevo;
+            } else if (d.acceso === 'todos') {
+                texto.textContent = 'El nuevo (y más guapetón) programa para Windows 10 y 11 de 64 bits. Reemplaza al anterior, que en Windows ya no funciona; en macOS y Linux se sigue usando el de siempre, aquí abajo.';
+                btn.onclick = () => { window.location.href = API_DESCARGA + '/api/nativo/descargar'; };
+                document.querySelector('.descarga-grid [data-os="win"]').parentElement.hidden = true;
+                document.getElementById('descarga-titulo').textContent = 'macOS y Linux';
+            } else return false;
+            document.getElementById('nuevo').hidden = false;
+            return d.acceso === 'todos';
+        }
+
+        function cargarVersion(nuevo) {
             const info = document.getElementById('version-info');
             const cambios = document.getElementById('changelog');
             const sinVersion = () => {
@@ -115,12 +164,12 @@
                 cambios.hidden = true;
             };
             const opciones = window.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(20000) } : {};
-            fetch(API_DESCARGA + '/api/client/version', opciones)
+            fetch(API_DESCARGA + (nuevo ? '/api/nativo/version' : '/api/client/version'), opciones)
                 .then(res => res.json())
                 .then(data => {
                     const version = data && data.success === true && typeof data.latestVersion === 'string' ? data.latestVersion.trim().replace(/^v/i, '') : '';
                     if (!version) return sinVersion();
-                    let texto = 'Versión ' + version.slice(0, 40);
+                    let texto = (nuevo ? 'ToroHax ' : 'Versión ') + version.slice(0, 40);
                     const fecha = typeof data.publicada === 'string' && data.publicada ? new Date(data.publicada) : null;
                     if (fecha && !isNaN(fecha)) texto += ' · publicada el ' + fecha.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
                     info.textContent = texto;
@@ -132,7 +181,7 @@
         }
 
         aplicarSistema();
-        cargarVersion();
+        aplicarEtapa().then(cargarVersion);
     </script>
     <script src="light.js"></script>
 </body>
