@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex">
+    <title>Reproductor | ToroHax</title>
+</head>
+<body>
+    <script>
+        // Puente de la canción de gol VIP para el programa en Linux y macOS (presentation/ui/canciones.js): ahí la interfaz
+        // no es una página web y YouTube no deja reproducir sin una (error 153). Muestra el video que va después del # y
+        // pasa los mensajes entre el programa y YouTube. No usa la sesión ni guarda nada.
+        const YT = 'https://www.youtube.com';
+        const pedido = /^#([\w-]{11})?\?([\w=&]{0,200})$/.exec(location.hash);
+        if (pedido && parent !== window) {
+            const f = document.createElement('iframe');
+            f.allow = 'autoplay';
+            f.src = `${YT}/embed/${pedido[1] || ''}?${pedido[2]}&origin=${encodeURIComponent(location.origin)}`;
+            addEventListener('message', (e) => {
+                if (e.source === f.contentWindow && e.origin === YT) parent.postMessage(e.data, '*');
+                else if (e.source === parent) f.contentWindow.postMessage(e.data, YT);
+            });
+            document.body.append(f);
+        }
+    </script>
+</body>
+</html>
