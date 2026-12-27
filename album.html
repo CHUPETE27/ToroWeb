@@ -174,10 +174,9 @@
         .pagina-mapas { display: flex; flex-direction: column; gap: var(--gap); }
         .mapa-par, .mapa-cuadro { grid-template-columns: 1fr 1fr; width: calc((100% - 2 * var(--gap)) * 2 / 3); margin: 0 auto; }
         /* Mapas de una sola carta: juntos en la fila; la acostada mide lo mismo de alto que una parada (ANCHO_SUELTA en album.js) */
-        /* Premios: el trofeo pegado a sus ganadores, cada fila a un lado y un poco girada (album.js, cuerpoPagina) */
-        .pagina-premios { justify-content: space-around; }
-        .premio-fila { grid-template-columns: repeat(var(--n), 1fr); width: calc((100% - 2 * var(--gap)) * var(--n) / 3); transform: rotate(var(--giro)); }
-        .premio-izq { margin-right: auto; } .premio-der { margin-left: auto; } .premio-centro { margin: 0 auto; }
+        /* Premios en escalera: el trofeo pegado a sus ganadores; una fila a la izquierda, la siguiente a la derecha y así */
+        .premio-fila { grid-template-columns: repeat(var(--n), 1fr); width: calc((100% - 2 * var(--gap)) * var(--n) / 3); }
+        .premio-fila:nth-child(even) { margin-left: auto; }
         .mapa-sueltas { display: flex; justify-content: center; align-items: center; gap: var(--gap); }
         .mapa-sueltas .hueco { flex: none; width: calc((100% - 2 * var(--gap)) / 3); }
         .mapa-sueltas .hueco.mapa-h { width: calc((100% - 2 * var(--gap)) / 3 * 1.7133); }
@@ -294,8 +293,19 @@
         .regalo-reloj { color: #fff; font-family: Oswald, sans-serif; letter-spacing: 1px; }
         .regalo .btn-alb { padding: 8px 14px; font-size: .85rem; }
         .canje { display: flex; flex-direction: column; gap: 8px; }
+        .canje-titulo { display: flex; align-items: center; gap: 10px; }
         .canje label { font-weight: 700; }
-        .canje p { margin: 0; color: var(--text-soft); font-size: .85rem; }
+        /* Botón de ayuda y su ventana: los de toromatch.html */
+        .btn-info { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid var(--accent); background: none; color: var(--accent); font-size: 1.1rem; cursor: pointer; transition: .3s; }
+        .btn-info:hover { background: rgba(var(--accent-rgb), .1); transform: scale(1.1); }
+        .ayuda-canje .modal-content { max-width: 550px; }
+        .ayuda-canje .cerrar { position: absolute; top: 15px; right: 15px; padding: 0; border: none; background: none; color: #7d7d7d; font-size: 1.5rem; cursor: pointer; transition: .3s; }
+        .ayuda-canje .cerrar:hover { color: var(--red-light); transform: scale(1.1); }
+        .ayuda-panel { margin-bottom: 25px; padding: 20px; border: 1px solid #333; border-radius: 12px; background: rgba(0,0,0,.4); color: var(--text-soft); line-height: 1.6; }
+        .ayuda-panel p { margin: 0; }
+        .ayuda-panel strong { color: #fff; }
+        .ayuda-nota { margin-top: 20px; padding: 12px; border-left: 4px solid var(--accent); border-radius: 4px; background: rgba(var(--accent-rgb), .1); font-size: .95rem; }
+        .ayuda-nota i { color: var(--accent); }
         .canje-fila { display: flex; gap: 8px; }
         .canje-fila input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 8px; border: 1px solid #444; background: #1a1a1a; color: #fff; font-size: .95rem; letter-spacing: 1px; text-transform: uppercase; }
         .canje-fila input:focus { outline: none; border-color: var(--alb); }
@@ -304,14 +314,22 @@
         .ico-regalo[hidden] { display: none; }
         .ico-regalo:not([hidden]) + .burbuja { margin-left: 6px; }
         .sobres-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
-        .comprar-sobres { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
-        .stepper { display: flex; align-items: center; gap: 10px; margin: 6px 0 14px; }
+        button.tab { border: none; background: none; font-family: inherit; font-size: 1rem; }
+        /* Normales y cromáticos van en la misma celda: la caja mide siempre lo de la más alta y no salta al cambiar */
+        .sobres-tipos { display: grid; }
+        .sobres-tipos > .tab-content { display: block; grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; }
+        .sobres-tipos > .tab-content.active { visibility: visible; opacity: 1; }
+        .comprar-sobres { display: flex; gap: 22px; align-items: center; justify-content: center; flex-wrap: wrap; text-align: center; }
+        .stepper { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0 14px; }
         .stepper b { font: 600 2rem Oswald, sans-serif; min-width: 30px; text-align: center; }
         .precio-total { color: var(--text-soft); margin-bottom: 14px; }
         .precio-total b { color: #f1c40f; font-family: Oswald, sans-serif; font-size: 1.2rem; }
-        .pendientes { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
-        .pendientes h3 { align-self: stretch; margin-bottom: 0; }
-        .pendientes .num { font: 600 3.6rem Oswald, sans-serif; line-height: 1; color: var(--alb); }
+        .pendientes { display: flex; flex-direction: column; }
+        .pendientes h3 { margin-bottom: 0; }
+        .pendiente { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 0; }
+        .pendiente + .pendiente { border-top: 1px solid var(--border); padding-bottom: 0; }
+        .pendiente .num { font: 600 3.6rem Oswald, sans-serif; line-height: 1; color: var(--alb); }
+        .pendiente .num-cromaticos { color: #ff6ad5; }
         .tabla-prob { width: 100%; min-width: 0 !important; border-collapse: collapse; margin-top: 6px; font-size: .88rem; text-align: left; }
         .tabla-prob td { padding: 7px 4px; border-bottom: 1px solid #222; cursor: default; }
         .tabla-prob tr:hover td { background: none; }
@@ -331,12 +349,10 @@
         .sobre.cromatico { background: linear-gradient(160deg, #ff3fa4 0%, #8a5cff 30%, #2ec5ff 55%, #2df2c1 78%, #ffd166 100%); box-shadow: 0 12px 28px rgba(0,0,0,.6), 0 0 22px rgba(255,106,213,.35), inset 0 0 0 2px rgba(255,255,255,.25); }
         .sobre.cromatico b, .sobre.cromatico small { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.55); }
         .apertura .sobre.cromatico .tira { background: linear-gradient(90deg, #ff6ad5, #94d0ff, #fffb96); }
-        .cromatico-box { margin-top: 22px; }
-        .cromatico-fila { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
-        .cromatico-info { flex: 1; min-width: 200px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-        .cromatico-info .num { font: 600 3rem Oswald, sans-serif; line-height: 1; color: #ff6ad5; }
-        .cromatico-info p { margin: 0; color: var(--text-soft); font-size: .88rem; line-height: 1.45; }
+        .cromatico-info { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; }
+        .cromatico-info p { margin: 0; max-width: 400px; color: var(--text-soft); font-size: .88rem; line-height: 1.45; }
         .cromatico-info a { color: var(--red-light); font-weight: 700; }
+        .num-cromaticos { font: 600 3rem Oswald, sans-serif; line-height: 1; color: #ff6ad5; }
 
         /* ---------- Capas (pegar, ver, abrir) ---------- */
         .capa { position: fixed; inset: 0; z-index: 4000; background: rgba(0,0,0,.85); display: flex; align-items: center; justify-content: center; padding: 20px; animation: aparecer .25s ease-out; }
@@ -432,8 +448,6 @@
             .reveal-fila, .reveal-fila.cinco { grid-template-columns: repeat(2, minmax(0, 150px)); gap: 30px 18px; }
             .reveal-fila.cinco .reveal:last-child, .reveal-fila.tres .reveal:last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 9px); }
             .reveal-fila.tres { grid-template-columns: repeat(2, minmax(0, 150px)); }
-            .cromatico-fila { justify-content: center; }
-            .cromatico-info { align-items: center; text-align: center; }
             .ofertas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
             .oferta .btn-alb { font-size: .72rem; padding: 7px 4px; }
         }
@@ -545,8 +559,10 @@
                     <div class="regalos-grid">
                         <div class="regalos-lista" id="listaRegalos"></div>
                         <form class="canje" id="formCanje" autocomplete="off">
-                            <label for="txtCodigo"><i class="fa-solid fa-ticket"></i> Canjear código</label>
-                            <p>Escribe un código para recibir sobres gratis. Cada código se canjea una vez por cuenta. También puedes escribir el nombre de un equipo (por ejemplo Colo-Colo) para recibir la figurita de su escudo: una sola vez por cuenta.</p>
+                            <div class="canje-titulo">
+                                <label for="txtCodigo"><i class="fa-solid fa-ticket"></i> Canjear código</label>
+                                <button type="button" class="btn-info" id="btnAyudaCanje" title="¿Cómo canjear un código?" aria-label="¿Cómo canjear un código?"><i class="fa-solid fa-info"></i></button>
+                            </div>
                             <div class="canje-fila">
                                 <input type="text" id="txtCodigo" maxlength="40" placeholder="Tu código" autocomplete="off" spellcheck="false">
                                 <button class="btn-alb lleno" type="submit">Canjear</button>
@@ -557,35 +573,45 @@
                 <div class="sobres-wrap">
                     <div class="box">
                         <h3><i class="fa-solid fa-cart-shopping"></i> Comprar sobres</h3>
-                        <div class="comprar-sobres">
-                            <div class="sobre"><div class="foil"></div><img src="logo_torohax.png" alt=""><b>SOBRE</b><small id="sobreTexto">4 FIGURITAS</small></div>
-                            <div>
-                                <div class="stepper">
-                                    <button class="btn-ico" id="menosSobres" title="Menos"><i class="fa-solid fa-minus"></i></button>
-                                    <b id="cantSobres">1</b>
-                                    <button class="btn-ico" id="masSobres" title="Más"><i class="fa-solid fa-plus"></i></button>
+                        <div class="tabs" id="tabsSobres" role="tablist" aria-label="Tipo de sobre">
+                            <button type="button" class="tab active" role="tab" aria-selected="true" aria-controls="sobresNormales">Normales</button>
+                            <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="sobresCromaticos">Cromáticos</button>
+                        </div>
+                        <div class="sobres-tipos">
+                            <div class="tab-content active" id="sobresNormales" role="tabpanel">
+                                <div class="comprar-sobres">
+                                    <div class="sobre"><div class="foil"></div><img src="logo_torohax.png" alt=""><b>SOBRE</b><small id="sobreTexto">4 FIGURITAS</small></div>
+                                    <div>
+                                        <div class="stepper">
+                                            <button class="btn-ico" id="menosSobres" title="Menos"><i class="fa-solid fa-minus"></i></button>
+                                            <b id="cantSobres">1</b>
+                                            <button class="btn-ico" id="masSobres" title="Más"><i class="fa-solid fa-plus"></i></button>
+                                        </div>
+                                        <div class="precio-total">Total: <b id="precioSobres">5.000</b> ToroCoins</div>
+                                        <button class="btn-alb lleno" id="btnComprarSobres"><i class="fa-solid fa-cart-shopping"></i> Comprar</button>
+                                    </div>
                                 </div>
-                                <div class="precio-total">Total: <b id="precioSobres">5.000</b> ToroCoins</div>
-                                <button class="btn-alb lleno" id="btnComprarSobres"><i class="fa-solid fa-cart-shopping"></i> Comprar</button>
+                                <table class="tabla-prob" id="tablaProb"></table>
+                            </div>
+                            <div class="tab-content" id="sobresCromaticos" role="tabpanel">
+                                <div class="cromatico-info">
+                                    <div class="sobre cromatico"><div class="foil"></div><img src="logo_torohax.png" alt=""><b>SOBRE</b><small>3 CROMÁTICAS</small></div>
+                                    <div class="num-cromaticos">0</div>
+                                    <p>Trae 3 figuritas cromáticas. No se compra: se gana en los <a href="desafio.html">desafíos de El Toro</a> y los VIP reciben uno cada domingo.</p>
+                                    <button class="btn-alb lleno btn-abrir-cromatico"><i class="fa-solid fa-wand-magic-sparkles"></i> Abrir sobre cromático</button>
+                                </div>
                             </div>
                         </div>
-                        <table class="tabla-prob" id="tablaProb"></table>
                     </div>
                     <div class="box pendientes">
                         <h3><i class="fa-solid fa-box-open"></i> Sobres sin abrir</h3>
-                        <div class="num" id="numPendientes">0</div>
-                        <button class="btn-alb lleno" id="btnAbrirSobre"><i class="fa-solid fa-wand-magic-sparkles"></i> Abrir sobre</button>
-                        <p style="color:var(--text-soft);font-size:.85rem;margin:0">Sin figuritas repetidas dentro del mismo sobre. Las repetidas se cambian con otros jugadores en Discord con <b>/intercambio</b>.</p>
-                    </div>
-                </div>
-                <div class="box cromatico-box">
-                    <h3><i class="fa-solid fa-gem"></i> Sobres cromáticos</h3>
-                    <div class="cromatico-fila">
-                        <div class="sobre cromatico"><div class="foil"></div><img src="logo_torohax.png" alt=""><b>SOBRE</b><small>3 CROMÁTICAS</small></div>
-                        <div class="cromatico-info">
-                            <div class="num" id="numCromaticos">0</div>
-                            <p>Trae 3 figuritas cromáticas. No se compra: se gana en los <a href="desafio.html">desafíos de El Toro</a> y los VIP reciben uno cada domingo.</p>
-                            <button class="btn-alb lleno" id="btnAbrirCromatico"><i class="fa-solid fa-wand-magic-sparkles"></i> Abrir sobre cromático</button>
+                        <div class="pendiente">
+                            <div class="num" id="numPendientes">0</div>
+                            <button class="btn-alb lleno" id="btnAbrirSobre"><i class="fa-solid fa-wand-magic-sparkles"></i> Abrir sobre</button>
+                        </div>
+                        <div class="pendiente">
+                            <div class="num num-cromaticos">0</div>
+                            <button class="btn-alb lleno btn-abrir-cromatico"><i class="fa-solid fa-wand-magic-sparkles"></i> Abrir sobre cromático</button>
                         </div>
                     </div>
                 </div>
@@ -609,6 +635,20 @@
             <button class="capa-cerrar" data-cerrar title="Cerrar"><i class="fa-solid fa-xmark"></i></button>
             <h3><i class="fa-solid fa-list"></i> Índice del álbum</h3>
             <div id="indiceLista"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay ayuda-canje" id="ayudaCanje" role="dialog" aria-modal="true" aria-labelledby="ayudaCanjeTitulo">
+        <div class="modal-content">
+            <button type="button" class="cerrar" data-cerrar title="Cerrar" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+            <h3 id="ayudaCanjeTitulo"><i class="fa-solid fa-circle-info"></i> ¿Cómo canjear un código?</h3>
+            <div class="ayuda-panel">
+                <p>Escribe un código para recibir <strong>sobres gratis</strong>. Cada código se canjea <strong>una vez por cuenta</strong>.</p>
+                <div class="ayuda-nota"><i class="fa-solid fa-shield-halved"></i> También puedes escribir el <strong>nombre de un equipo</strong> (por ejemplo Colo-Colo) para recibir la figurita de su escudo: una sola vez por cuenta.</div>
+            </div>
+            <div class="modal-btn-row">
+                <button type="button" class="modal-btn" data-cerrar>¡Entendido!</button>
+            </div>
         </div>
     </div>
 

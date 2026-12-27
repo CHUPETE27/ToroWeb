@@ -672,7 +672,7 @@
         }
         for (let i = 0; i < filasPremio.length; i += MAPAS_POR_PAGINA) {
             const filas = filasPremio.slice(i, i + MAPAS_POR_PAGINA), cartas = filas.flatMap(f => f.cartas);
-            poner({ tipo: 'premios', seccion: 'premios', titulo: 'PREMIOS', cartas, filas, desde: i }, cartas);
+            poner({ tipo: 'premios', seccion: 'premios', titulo: 'PREMIOS', cartas, filas }, cartas);
         }
         const grupos = new Map();
         for (const c of est.especiales.filter(c => !esMapa(c))) {
@@ -733,20 +733,16 @@
     // delanteros, y el capitán en la esquina
     const LUGARES_7 = { gk: [[50, 87.5]], def: [[26, 62.5], [74, 62.5]], med: [[38, 37.5], [62, 37.5]], del: [[26, 12.5], [74, 12.5]], cap: [[12, 87.5]] };
 
-    // Filas de premios sin una grilla fija: cada una cae a un lado distinto, un poco girada (siempre igual para la misma fila), y el
-    // trofeo va del lado de afuera
-    const LADO_PREMIO = ['izq', 'der', 'centro'], GIRO_PREMIO = [-2.2, 1.6, -1, 2, -1.4, 1.1, -1.8];
     function cuerpoPagina(p) {
         if (p.tipo === 'premios') {
-            const grid = crear('div', 'pagina-mapas pagina-premios');
-            p.filas.forEach((fila, k) => {
-                const n = p.desde + k, lado = LADO_PREMIO[n % 3];
-                const w = crear('div', `par premio-fila premio-${lado}`);
+            // En escalera: izquierda, derecha, izquierda (.premio-fila en album.html)
+            const grid = crear('div', 'pagina-mapas');
+            for (const fila of p.filas) {
+                const w = crear('div', 'par premio-fila');
                 w.style.setProperty('--n', fila.cartas.length);
-                w.style.setProperty('--giro', `${GIRO_PREMIO[n % GIRO_PREMIO.length]}deg`);
-                (lado === 'der' ? [...fila.cartas].reverse() : fila.cartas).forEach(c => w.appendChild(renderHueco(c)));
+                fila.cartas.forEach(c => w.appendChild(renderHueco(c)));
                 grid.appendChild(w);
-            });
+            }
             return grid;
         }
         if (p.tipo === 'map') {
@@ -1376,7 +1372,7 @@
     // El código no se guarda en ninguna parte: se manda y el backend lo revisa
     async function canjearCodigo(e) {
         e.preventDefault();
-        const input = $('#txtCodigo'), boton = $('#formCanje button');
+        const input = $('#txtCodigo'), boton = $('#formCanje [type=submit]');
         const codigo = input.value.trim();
         if (!codigo) return aviso('Escribe un código.', 'error');
         boton.disabled = true;
@@ -1404,8 +1400,9 @@
         $('#masSobres').disabled = est.cant >= cat.maxSobres;
         $('#numPendientes').textContent = fmt(est.estado.sobresSinAbrir);
         $('#btnAbrirSobre').disabled = est.estado.sobresSinAbrir < 1;
-        $('#numCromaticos').textContent = fmt(est.estado.sobresCromaticos);
-        $('#btnAbrirCromatico').disabled = !(est.estado.sobresCromaticos > 0);
+        // Los cromáticos salen dos veces: en su pestaña de Comprar sobres y en Sobres sin abrir
+        document.querySelectorAll('.num-cromaticos').forEach(n => { n.textContent = fmt(est.estado.sobresCromaticos); });
+        document.querySelectorAll('.btn-abrir-cromatico').forEach(b => { b.disabled = !(est.estado.sobresCromaticos > 0); });
         const tabla = $('#tablaProb');
         if (!tabla.children.length) {
             for (const r of rarezasEnOrden()) {
@@ -1579,8 +1576,18 @@
         $('#masSobres').addEventListener('click', () => { est.cant = Math.min(est.cat.maxSobres, est.cant + 1); pintarSobres(); });
         $('#btnComprarSobres').addEventListener('click', e => comprarSobres(e.currentTarget));
         $('#btnAbrirSobre').addEventListener('click', () => abrirSobre());
-        $('#btnAbrirCromatico').addEventListener('click', () => abrirSobre('cromatico'));
+        document.querySelectorAll('.btn-abrir-cromatico').forEach(b => b.addEventListener('click', () => abrirSobre('cromatico')));
+        const tabs = [...document.querySelectorAll('#tabsSobres .tab')];
+        tabs.forEach(t => t.addEventListener('click', () => tabs.forEach(x => {
+            x.classList.toggle('active', x === t);
+            x.setAttribute('aria-selected', x === t);
+            $(`#${x.getAttribute('aria-controls')}`).classList.toggle('active', x === t);
+        })));
         $('#formCanje').addEventListener('submit', canjearCodigo);
+        const ayuda = $('#ayudaCanje');
+        const cerrarAyuda = () => { ayuda.style.display = ''; $('#btnAyudaCanje').focus(); };
+        $('#btnAyudaCanje').addEventListener('click', () => { ayuda.style.display = 'flex'; ayuda.querySelector('.modal-btn').focus(); });
+        ayuda.addEventListener('click', e => { if (e.target === ayuda || e.target.closest('[data-cerrar]')) cerrarAyuda(); });
 
         $('#btnPorPegar').addEventListener('click', irAPorPegar);
         $('#btnIndice').addEventListener('click', abrirIndice);
@@ -1593,6 +1600,7 @@
         indice.addEventListener('click', e => { if (e.target === indice || e.target.closest('[data-cerrar]')) cerrarIndice(); });
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape') {
+                if (ayuda.style.display) return cerrarAyuda();
                 if (!$('#capaApertura').hidden) return cerrarApertura();
                 if (!capa.hidden) return cerrarCapa();
                 if (!indice.hidden) return cerrarIndice();
