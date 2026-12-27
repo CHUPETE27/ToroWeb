@@ -1194,7 +1194,19 @@
     }
 
     // ---------- Figuritas y tienda ----------
+    // Lo que dice el Cerdo según la hora y el día del jugador (como el saludo de desafio.html)
+    function saludoCerdo(fecha = new Date()) {
+        const h = fecha.getHours(), finde = fecha.getDay() % 6 === 0;
+        if (h < 5) return 'Me despertaste... más te vale comprar algo';
+        if (h < 8) return '¿Madrugando? Hazlo rápido';
+        if (h < 12) return 'Buenos días, ¿Qué quieres de mí?';
+        if (h < 20) return finde ? 'Préstame torocoins, necesito pal barro' : 'Buenas tardes joven, compre o venda';
+        return '¿Viste al toro? Aún estoy caliente...';
+    }
+
     function pintarTienda() {
+        $('#cerdoDice').textContent = saludoCerdo();
+        if ($('#tiendaVender').classList.contains('active')) pintarVenta();
         const cont = $('#ofertas');
         cont.replaceChildren();
         const t = est.tienda;
@@ -1239,6 +1251,90 @@
         est.estado = d;
         refrescarVista();
         aviso('✅ ¡Compraste la figurita del día!', 'ok');
+    }
+
+    // Vender: repetidas de una calidad más ToroCoins por una de la siguiente. Las reglas (est.cat.canjes) y el azar viven en bot.js
+    const venta = { de: '', keys: [], mostrar: 24 };
+    const sobran = key => { const f = figuritas().find(x => x.key === key); return f ? repetidas(f) : 0; };
+    const enMesa = key => venta.keys.filter(k => k === key).length;
+    const vendibles = rz => figuritas().filter(f => f.rareza === rz && repetidas(f) > 0).sort(ordenFigu);
+
+    function pintarVenta() {
+        const canjes = est.cat.canjes || [];
+        // Un backend anterior no manda los canjes
+        if (!canjes.length) return $('#venta').replaceChildren(crear('div', 'vacio', 'El Cerdo todavía no compra figuritas. Vuelve en un rato.'));
+        const cuantas = rz => vendibles(rz).reduce((n, f) => n + repetidas(f), 0);
+        if (!venta.de) venta.de = (canjes.find(c => cuantas(c.de) >= est.cat.porCanje) || canjes[0]).de;
+        venta.keys = venta.keys.filter((k, i, todas) => todas.slice(0, i).filter(x => x === k).length < sobran(k));
+        $('#venta').style.setProperty('--c', colorRz(venta.de));
+        $('#canjes').replaceChildren(...canjes.map(c => {
+            const b = crear('button', c.de === venta.de ? 'activa' : '', nombreRz(c.de));
+            b.type = 'button';
+            b.setAttribute('aria-pressed', String(c.de === venta.de));
+            b.style.setProperty('--c', colorRz(c.de));
+            b.appendChild(crear('b', null, fmt(cuantas(c.de))));
+            b.addEventListener('click', () => { Object.assign(venta, { de: c.de, keys: [], mostrar: 24 }); pintarVenta(); });
+            return b;
+        }));
+        const lista = vendibles(venta.de);
+        $('#gridVenta').replaceChildren(...lista.slice(0, venta.mostrar).map(f => {
+            const b = crear('button', 'venta-carta');
+            b.type = 'button';
+            b.dataset.key = f.key;
+            b.append(envolverCarta(cartaDe(f), f.rareza, { rolOrigen: f.rolOrigen }), crear('span'));
+            b.addEventListener('click', () => { if (venta.keys.length < est.cat.porCanje) { venta.keys.push(f.key); pintarMesa(); } });
+            return b;
+        }));
+        if (!lista.length) $('#gridVenta').replaceChildren(crear('div', 'vacio', 'No tienes repetidas de esta calidad.'));
+        $('#masVenta').hidden = lista.length <= venta.mostrar;
+        pintarMesa();
+    }
+
+    // Lo que cambia al poner o sacar una figurita: los espacios, el botón y cuántas quedan
+    function pintarMesa() {
+        const canje = est.cat.canjes.find(c => c.de === venta.de), n = est.cat.porCanje, llena = venta.keys.length === n;
+        const huecos = Array.from({ length: n }, (_, i) => {
+            const f = figuritas().find(x => x.key === venta.keys[i]);
+            if (!f) { const h = crear('div', 'mesa-hueco'); h.appendChild(crear('i', 'fa-solid fa-plus')); return h; }
+            const c = cartaDe(f), h = crear('button', 'mesa-hueco');
+            h.type = 'button';
+            h.title = `Quitar ${c.n}`;
+            h.appendChild(envolverCarta(c, f.rareza, { rolOrigen: f.rolOrigen }));
+            h.addEventListener('click', () => { venta.keys.splice(i, 1); pintarMesa(); });
+            return h;
+        });
+        const premio = crear('div', 'mesa-premio'), dorso = crear('div', 'reveal-dorso'), logo = crear('img');
+        logo.src = 'logo_torohax.png'; logo.alt = `Una figurita ${nombreRz(canje.a)} al azar`;
+        premio.style.setProperty('--c', colorRz(canje.a));
+        dorso.appendChild(logo);
+        premio.appendChild(dorso);
+        $('#mesa').replaceChildren(...huecos, crear('i', 'fa-solid fa-arrow-right mesa-flecha'), premio);
+        $('#ventaTxt').textContent = `${n} repetidas de calidad ${nombreRz(canje.de)} y ${fmt(canje.precio)} ToroCoins por 1 ${nombreRz(canje.a)} al azar${canje.a === canje.de ? ', distinta a las que entregas' : ''}.`;
+        const b = $('#btnVender');
+        b.disabled = !llena;
+        b.replaceChildren(crear('i', 'fa-solid fa-coins'), llena ? `Cambiar por ${fmt(canje.precio)}` : `Elige ${n - venta.keys.length} más`);
+        document.querySelectorAll('#gridVenta .venta-carta').forEach(x => {
+            const quedan = sobran(x.dataset.key) - enMesa(x.dataset.key);
+            x.disabled = llena || quedan < 1;
+            x.lastChild.textContent = `Te sobran ${quedan}`;
+        });
+    }
+
+    async function vender() {
+        const canje = est.cat.canjes.find(c => c.de === venta.de), cartas = venta.keys.slice();
+        if (est.estado.torocoins < canje.precio) return aviso(`No te alcanza: este cambio cuesta ${fmt(canje.precio)} ToroCoins.`, 'error');
+        const ok = await ThUI.confirm(`¿Entregar ${cartas.length} figuritas (${nombreRz(canje.de)}) y ${fmt(canje.precio)} ToroCoins por 1 ${nombreRz(canje.a)} al azar? No se puede deshacer.`, { okText: 'Cambiar' });
+        if (!ok) return;
+        $('#btnVender').disabled = true;
+        const d = await pedirSeguro('/api/album/tienda/vender', { cartas });
+        if (!d.success) { pintarMesa(); return aviso(d.message || 'No se pudo hacer el cambio.', 'error'); }
+        est.estado = d;
+        venta.keys = [];
+        pintarDatos();
+        $('#sobreGrande').hidden = true;
+        $('#revealFila').replaceChildren();
+        $('#capaApertura').hidden = false;
+        mostrarReveal([d.recibida], false, true);
     }
 
     function pintarFiguritas() {
@@ -1492,13 +1588,15 @@
     }
 
     // Las figuritas boca abajo (4, o 5 si salió una cromática; 3 en el sobre cromático): la más rara queda al final
-    function mostrarReveal(abiertas, cromatico) {
+    // deVenta: la única que dio el Cerdo en la tienda
+    function mostrarReveal(abiertas, cromatico, deVenta) {
         const fila = $('#revealFila');
         const txt = $('#aperturaTxt');
         const botones = $('#aperturaBotones');
         fila.hidden = false;
         fila.classList.toggle('cinco', abiertas.length === 5);
         fila.classList.toggle('tres', abiertas.length === 3);
+        fila.classList.toggle('una', abiertas.length === 1);
         const orden = abiertas.slice().sort((a, b) => est.rango[b.rareza] - est.rango[a.rareza]);
         const cartas = orden.map((a, i) => {
             const c = est.porId.get(a.cardId) || cartaFantasma(a);
@@ -1517,14 +1615,14 @@
             fila.appendChild(r);
             return r;
         });
-        txt.textContent = 'Toca cada figurita para darla vuelta';
+        txt.textContent = abiertas.length === 1 ? 'Toca la figurita para darla vuelta' : 'Toca cada figurita para darla vuelta';
         const todas = crear('button', 'btn-alb', 'Revelar todas');
         todas.type = 'button';
         todas.addEventListener('click', async () => {
             todas.disabled = true;
             for (const r of cartas) if (!r.classList.contains('girada')) { r.click(); await esperar(450); }
         });
-        botones.replaceChildren(todas);
+        botones.replaceChildren(...(abiertas.length === 1 ? [] : [todas]));
 
         function girarReveal(r, a) {
             if (r.classList.contains('girada')) return;
@@ -1541,10 +1639,10 @@
             if (cartas.every(x => x.classList.contains('girada'))) setTimeout(final, 700);
         }
         function final() {
-            txt.textContent = abiertas.some(a => a.nueva) ? '¡Pégalas en tu álbum!' : 'Puedes cambiar las repetidas en Discord con /intercambio.';
+            txt.textContent = abiertas.some(a => a.nueva) ? (abiertas.length === 1 ? '¡Pégala en tu álbum!' : '¡Pégalas en tu álbum!') : 'Puedes cambiar las repetidas en Discord con /intercambio.';
             botones.replaceChildren();
             const quedan = cromatico ? est.estado.sobresCromaticos || 0 : est.estado.sobresSinAbrir;
-            if (quedan > 0) {
+            if (quedan > 0 && !deVenta) {
                 const otro = crear('button', 'btn-alb lleno', `Abrir otro (${quedan})`);
                 otro.type = 'button';
                 otro.addEventListener('click', () => abrirSobre(cromatico ? 'cromatico' : ''));
@@ -1577,12 +1675,17 @@
         $('#btnComprarSobres').addEventListener('click', e => comprarSobres(e.currentTarget));
         $('#btnAbrirSobre').addEventListener('click', () => abrirSobre());
         document.querySelectorAll('.btn-abrir-cromatico').forEach(b => b.addEventListener('click', () => abrirSobre('cromatico')));
-        const tabs = [...document.querySelectorAll('#tabsSobres .tab')];
-        tabs.forEach(t => t.addEventListener('click', () => tabs.forEach(x => {
-            x.classList.toggle('active', x === t);
-            x.setAttribute('aria-selected', x === t);
-            $(`#${x.getAttribute('aria-controls')}`).classList.toggle('active', x === t);
-        })));
+        document.querySelectorAll('.tabs').forEach(grupo => {
+            const tabs = [...grupo.querySelectorAll('.tab')];
+            tabs.forEach(t => t.addEventListener('click', () => tabs.forEach(x => {
+                x.classList.toggle('active', x === t);
+                x.setAttribute('aria-selected', x === t);
+                $(`#${x.getAttribute('aria-controls')}`).classList.toggle('active', x === t);
+            })));
+        });
+        $('[aria-controls=tiendaVender]').addEventListener('click', pintarVenta);
+        $('#btnVender').addEventListener('click', vender);
+        $('#masVenta button').addEventListener('click', () => { venta.mostrar += 24; pintarVenta(); });
         $('#formCanje').addEventListener('submit', canjearCodigo);
         const ayuda = $('#ayudaCanje');
         const cerrarAyuda = () => { ayuda.style.display = ''; $('#btnAyudaCanje').focus(); };

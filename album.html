@@ -253,9 +253,13 @@
         .indice-pegar { background: var(--alb); color: #111; font-weight: 800; border-radius: 6px; padding: 1px 6px; font-size: .68rem; white-space: nowrap; }
 
         /* ---------- Figuritas ---------- */
-        .tienda { margin-bottom: 20px; }
+        /* El Cerdo: su foto sobresale de la caja y habla en un globo, como El Toro en desafio.html */
+        .tienda { margin: 62px 0 20px; padding-top: 74px; overflow: visible; }
+        .cerdo-foto { position: absolute; top: -62px; left: 50%; transform: translateX(-50%); width: 124px; height: 124px; border-radius: 50%; object-fit: cover; border: 3px solid var(--alb); background: #141414; box-shadow: 0 0 22px rgba(var(--alb-rgb), .35); }
+        .cerdo-dice { margin: 0; padding: 12px 18px; border-radius: 22px 22px 22px 6px; background: #2a555d; color: #fff; line-height: 1.45; }
         .tienda-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
-        .tienda-cab p { margin: 0; color: var(--text-soft); font-size: .88rem; }
+        .tienda-datos { display: flex; align-items: center; gap: 10px; }
+        .tienda:has(#tiendaVender.active) .tienda-datos { display: none; } /* el reloj y el descuento son de las ofertas del día */
         .reloj { font: 600 1.05rem Oswald, sans-serif; background: rgba(0,0,0,.45); border: 1px solid #333; padding: 6px 12px; border-radius: 9px; letter-spacing: 1px; }
         .reloj i { color: var(--alb); margin-right: 6px; }
         .ofertas { display: grid; grid-template-columns: repeat(5, minmax(0, 175px)); gap: 14px; justify-content: center; }
@@ -263,9 +267,27 @@
         .oferta .btn-alb { width: 100%; padding: 9px 8px; font-size: .85rem; }
         .oferta .precio-antes { opacity: .65; font-size: .85em; font-weight: 600; }
         .oferta-rz { font: 600 .8rem Montserrat, sans-serif; letter-spacing: 1px; color: var(--c); }
-        .tienda-descuento { display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 2px 9px; border-radius: 999px; background: rgba(var(--mint-rgb), .18); border: 1px solid var(--mint); color: var(--mint); font: 800 .75rem Montserrat, sans-serif; letter-spacing: .5px; vertical-align: middle; }
+        .tienda-descuento { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; background: rgba(var(--mint-rgb), .18); border: 1px solid var(--mint); color: var(--mint); font: 800 .75rem Montserrat, sans-serif; letter-spacing: .5px; vertical-align: middle; }
         .tienda-descuento[hidden] { display: none; }
+        /* Vender: 5 repetidas de una calidad (--c) por una de la siguiente */
+        .venta { display: grid; gap: 18px; }
+        .mesa { display: grid; grid-template-columns: repeat(5, minmax(0, 120px)) auto minmax(0, 120px); gap: 12px; align-items: center; justify-content: center; }
+        .mesa-hueco { display: flex; align-items: center; justify-content: center; aspect-ratio: var(--carta-ar); padding: 0; border: 2px dashed var(--c); border-radius: 10px; background: rgba(0,0,0,.3); color: var(--c); font-size: 1.2rem; }
+        button.mesa-hueco { border: none; background: none; cursor: pointer; transition: transform .2s; }
+        button.mesa-hueco:hover { transform: translateY(-4px); }
+        .mesa-hueco .carta, .venta-carta .carta { width: 100%; }
+        .mesa-flecha { color: var(--text-muted); font-size: 1.4rem; }
+        .mesa-premio { position: relative; aspect-ratio: var(--carta-ar); }
+        .mesa-premio .reveal-dorso { border-color: var(--c); }
+        .venta-pie { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; color: var(--text-soft); }
+        .venta-pie p { margin: 0; }
+        .venta-carta { display: flex; flex-direction: column; justify-content: space-between; gap: 7px; padding: 0; border: none; background: none; color: var(--text-soft); font: inherit; font-size: .8rem; cursor: pointer; transition: transform .2s; }
+        .venta-carta:hover:not(:disabled) { transform: translateY(-4px); }
+        .venta-carta:disabled { opacity: .35; cursor: not-allowed; }
         .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        .chips.canjes { justify-content: center; margin: 0; }
+        .chips.canjes button b, .chips.canjes button.activa { color: var(--c); }
+        .chips.canjes button.activa { border-color: var(--c); background: rgba(0,0,0,.4); }
         .chips button { padding: 8px 14px; border-radius: 20px; border: 1px solid #333; background: rgba(0,0,0,.4); color: #ccc; font-weight: 700; cursor: pointer; font-size: .85rem; }
         .chips button b { margin-left: 6px; color: var(--alb); }
         .chips button.activa { border-color: var(--alb); background: rgba(var(--alb-rgb), .14); color: #fff; }
@@ -338,6 +360,7 @@
 
         .sobre { position: relative; width: 150px; aspect-ratio: 0.68; flex: none; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
             background: linear-gradient(160deg, #0d4950, #08262b 45%, #0b3a40 85%, var(--accent) 130%); box-shadow: 0 12px 28px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.08); }
+        .sobre[hidden] { display: none; }
         .sobre::before, .sobre::after { content: ''; position: absolute; left: 0; right: 0; height: 9px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.18) 0 6px, transparent 6px 12px); }
         .sobre::before { top: 6px; } .sobre::after { bottom: 6px; }
         .sobre img { width: 54%; filter: drop-shadow(0 4px 10px rgba(0,0,0,.6)); }
@@ -411,6 +434,7 @@
         .reveal.girada.fx-legendaria .reveal-frente, .reveal.girada.fx-cromatica .reveal-frente { animation: auraLeg 1.5s linear infinite; }
         .reveal-fila.cinco { grid-template-columns: repeat(5, minmax(0, 170px)); max-width: 960px; }
         .reveal-fila.tres { grid-template-columns: repeat(3, minmax(0, 190px)); max-width: 640px; }
+        .reveal-fila.una { grid-template-columns: minmax(0, 210px); }
         @keyframes aura { from { filter: drop-shadow(0 0 8px var(--c)); } to { filter: drop-shadow(0 0 22px var(--c)); } }
         @keyframes auraLeg { 0% { filter: drop-shadow(0 0 18px #ff0040); } 33% { filter: drop-shadow(0 0 18px #00c8ff); } 66% { filter: drop-shadow(0 0 18px #ffd200); } 100% { filter: drop-shadow(0 0 18px #ff0040); } }
         .chispa { position: absolute; left: 50%; top: 45%; width: 7px; height: 7px; border-radius: 50%; background: var(--c); pointer-events: none; z-index: 4; animation: chispa 1s ease-out forwards; }
@@ -448,6 +472,10 @@
             .reveal-fila, .reveal-fila.cinco { grid-template-columns: repeat(2, minmax(0, 150px)); gap: 30px 18px; }
             .reveal-fila.cinco .reveal:last-child, .reveal-fila.tres .reveal:last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 9px); }
             .reveal-fila.tres { grid-template-columns: repeat(2, minmax(0, 150px)); }
+            .reveal-fila.una { grid-template-columns: minmax(0, 210px); }
+            .mesa { grid-template-columns: repeat(5, minmax(0, 90px)); gap: 8px; }
+            .mesa-flecha { grid-column: 1 / -1; justify-self: center; transform: rotate(90deg); }
+            .mesa-premio { grid-column: 1 / -1; justify-self: center; width: 100px; }
             .ofertas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
             .oferta .btn-alb { font-size: .72rem; padding: 7px 4px; }
         }
@@ -456,6 +484,8 @@
             .alb-nav button span.txt { display: none; }
             .alb-nav button i { font-size: 1.05rem; }
             .alb .box { padding: 16px; }
+            .alb .tienda { padding-top: 74px; }
+            .tienda-cab { flex-direction: column; text-align: center; }
             .alb .libro-marco { padding: 8px; }
             .alb .alb-menu { padding: 12px; }
             .pagina { padding: 12px 10px 26px; }
@@ -533,12 +563,34 @@
 
             <section class="vista" id="vistaFiguritas" hidden>
                 <div class="box tienda">
+                    <img class="cerdo-foto" src="album/cerdo.webp" alt="El Cerdo" width="124" height="124">
                     <h3><i class="fa-solid fa-store"></i> Tienda del día</h3>
                     <div class="tienda-cab">
-                        <p>Las mismas 5 figuritas para todos. Puedes comprar 1 por día. <span class="tienda-descuento" id="tiendaDescuento" hidden><i class="fa-solid fa-tag" aria-hidden="true"></i> Domingo −20%</span></p>
-                        <div class="reloj"><i class="fa-regular fa-clock"></i><span id="tiendaReloj">--:--:--</span></div>
+                        <p class="cerdo-dice" id="cerdoDice"></p>
+                        <div class="tienda-datos">
+                            <span class="tienda-descuento" id="tiendaDescuento" hidden><i class="fa-solid fa-tag" aria-hidden="true"></i> Domingo −20%</span>
+                            <div class="reloj"><i class="fa-regular fa-clock"></i><span id="tiendaReloj">--:--:--</span></div>
+                        </div>
                     </div>
-                    <div class="ofertas" id="ofertas"></div>
+                    <div class="tabs" role="tablist" aria-label="Comprar o vender">
+                        <button type="button" class="tab active" role="tab" aria-selected="true" aria-controls="tiendaComprar">Comprar</button>
+                        <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tiendaVender">Vender</button>
+                    </div>
+                    <div class="tab-content active" id="tiendaComprar" role="tabpanel">
+                        <div class="ofertas" id="ofertas"></div>
+                    </div>
+                    <div class="tab-content" id="tiendaVender" role="tabpanel">
+                        <div class="venta" id="venta">
+                            <div class="chips canjes" id="canjes"></div>
+                            <div class="mesa" id="mesa"></div>
+                            <div class="venta-pie">
+                                <p id="ventaTxt"></p>
+                                <button type="button" class="btn-alb lleno" id="btnVender"></button>
+                            </div>
+                            <div class="grid-figus" id="gridVenta"></div>
+                            <div class="mas" id="masVenta" hidden><button type="button" class="btn-alb gris">Mostrar más</button></div>
+                        </div>
+                    </div>
                 </div>
                 <div class="box">
                 <h3><i class="fa-solid fa-layer-group"></i> Mis figuritas</h3>
@@ -573,7 +625,7 @@
                 <div class="sobres-wrap">
                     <div class="box">
                         <h3><i class="fa-solid fa-cart-shopping"></i> Comprar sobres</h3>
-                        <div class="tabs" id="tabsSobres" role="tablist" aria-label="Tipo de sobre">
+                        <div class="tabs" role="tablist" aria-label="Tipo de sobre">
                             <button type="button" class="tab active" role="tab" aria-selected="true" aria-controls="sobresNormales">Normales</button>
                             <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="sobresCromaticos">Cromáticos</button>
                         </div>
