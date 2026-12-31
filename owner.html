@@ -181,7 +181,7 @@
                 <ul id="aceptadasUlList" class="player-list-room"></ul>
             </div>
 
-            <!-- Regalos del álbum: sobres o cartas a las cuentas elegidas (POST /api/owner/album/regalo) -->
+            <!-- Regalos del álbum: sobres o cartas a las cuentas elegidas (POST /api/owner/album/regalo) o a las de un rol de Discord (POST /api/owner/album/cuentas-rol) -->
             <div class="box" id="vistaRegalos" style="display: none;">
                 <h3><i class="fa-solid fa-gift"></i> Regalos del álbum</h3>
                 <div class="regalo-form">
@@ -207,6 +207,22 @@
                     <div class="regalo-fila">
                         <label class="regalo-label" for="regaloCantidad" id="regaloCantidadLabel">Sobres por cuenta</label>
                         <input type="number" id="regaloCantidad" class="owner-input regalo-cantidad" min="1" max="20" value="1">
+                    </div>
+                    <div class="regalo-fila">
+                        <span class="regalo-label">Por rol de Discord</span>
+                        <div class="regalo-opciones" id="regaloRoles">
+                            <label class="th-option"><input type="checkbox" value="admin_lider"> Admin Líder</label>
+                            <label class="th-option"><input type="checkbox" value="admin"> Admin</label>
+                            <label class="th-option"><input type="checkbox" value="moderador"> Moderador</label>
+                            <label class="th-option"><input type="checkbox" value="staff"> Staff</label>
+                            <label class="th-option"><input type="checkbox" value="honor"> Honor</label>
+                            <label class="th-option"><input type="checkbox" value="vip"> VIP</label>
+                            <label class="th-option"><input type="checkbox" value="toro"> Toro</label>
+                            <label class="th-option"><input type="checkbox" value="dt"> DT</label>
+                            <label class="th-option"><input type="checkbox" value="jugador"> Jugador</label>
+                            <label class="th-option"><input type="checkbox" value="sub23"> Jugador Sub-23</label>
+                        </div>
+                        <small class="regalo-info" id="regaloRolesInfo" aria-live="polite"></small>
                     </div>
                     <div class="regalo-fila">
                         <label class="regalo-label" for="regaloBuscar">Cuentas</label>
@@ -667,6 +683,12 @@
         const API_REGALO = 'https://torobot-izu5.onrender.com';
         const cuentasRegalo = new Map(); // numericId -> nick ('' si se agregó por ID)
         let cartasRegalo = null, rarezasRegalo = {};
+        const rolesRegalo = new Map(); // rol marcado -> { nombre, miembros, cuentas } (cuentas-rol)
+        // Todas las cuentas que reciben, sin repetir a quien tiene varios roles o además se agregó a mano
+        const destinoRegalo = () => new Map([...cuentasRegalo, ...[...rolesRegalo.values()].flatMap(r => r.cuentas.map(c => [c.numericId, String(c.nombre || '')]))]);
+        const pedirRegalo = (ruta, datos) => fetch(`${API_REGALO}/api/owner/album/${ruta}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ numericId: loggedId, token, ...datos })
+        }).then(r => r.json());
         const tipoRegalo = () => document.querySelector('input[name="regaloTipo"]:checked').value;
         const modoCarta = () => document.querySelector('input[name="regaloCarta"]:checked').value;
         const nombreRz = r => rarezasRegalo[r] || r;
@@ -716,6 +738,7 @@
         document.getElementById('regaloCartaInput').addEventListener('input', revisarCartaRegalo);
 
         function pintarCuentasRegalo() {
+            pintarRolesRegalo(); // el total sin repetir cuenta también las agregadas a mano
             const caja = document.getElementById('regaloCuentas');
             if (!cuentasRegalo.size) return caja.replaceChildren(Object.assign(document.createElement('span'), { className: 'regalo-vacio', textContent: 'Todavía no agregas cuentas.' }));
             caja.replaceChildren(...[...cuentasRegalo].map(([id, nick]) => {
@@ -766,40 +789,85 @@
         document.getElementById('btnRegaloAgregar').addEventListener('click', agregarCuentasRegalo);
         document.getElementById('regaloBuscar').addEventListener('keydown', e => { if (e.key === 'Enter') agregarCuentasRegalo(); });
 
+        const cajasRol = [...document.querySelectorAll('#regaloRoles input')];
+        function pintarRolesRegalo() {
+            const info = document.getElementById('regaloRolesInfo');
+            info.className = `regalo-info${rolesRegalo.size ? ' ok' : ''}`;
+            if (!rolesRegalo.size) return info.textContent = 'Reciben las cuentas con Discord vinculado que tengan alguno de los roles marcados.';
+            const n = destinoRegalo().size;
+            info.textContent = [...rolesRegalo.values()].map(r => {
+                const sin = r.miembros - r.cuentas.length;
+                return `${r.nombre}: ${r.cuentas.length} cuenta${r.cuentas.length === 1 ? '' : 's'}${sin > 0 ? ` (${sin} sin cuenta vinculada)` : ''}`;
+            }).join(' · ') + `. En total, ${n} cuenta${n === 1 ? '' : 's'} sin repetir.`;
+        }
+        cajasRol.forEach(caja => caja.addEventListener('change', async () => {
+            if (caja.checked) {
+                caja.disabled = true;
+                document.getElementById('regaloRolesInfo').textContent = 'Buscando las cuentas…';
+                try {
+                    const d = await pedirRegalo('cuentas-rol', { rol: caja.value });
+                    if (!d.success) throw new Error(d.message);
+                    rolesRegalo.set(caja.value, { nombre: caja.parentElement.textContent.trim(), miembros: d.miembros, cuentas: d.cuentas });
+                } catch (e) {
+                    caja.checked = false;
+                    showCustomAlert('No se pudo cargar el rol', /Discord/.test(e.message) ? e.message : 'Inténtalo de nuevo.');
+                }
+                caja.disabled = false;
+            } else rolesRegalo.delete(caja.value);
+            pintarRolesRegalo();
+        }));
+
+        const LOTE_REGALO = 50; // el servidor regala de a una cuenta: una petición con todas podría cortarse
         async function enviarRegalo() {
             const tipo = tipoRegalo(), cantidad = Number(document.getElementById('regaloCantidad').value);
             if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 20) return showCustomAlert('Revisa la cantidad', 'La cantidad va de 1 a 20.');
-            if (!cuentasRegalo.size) return showCustomAlert('Faltan cuentas', 'Agrega al menos una cuenta.');
+            if (cajasRol.some(c => c.disabled)) return showCustomAlert('Un momento', 'Todavía se están buscando las cuentas del rol.');
+            const destino = destinoRegalo();
+            if (!destino.size) return showCustomAlert('Faltan cuentas', 'Marca un rol o agrega al menos una cuenta.');
             let carta = null;
             if (tipo === 'carta') await cargarCartasRegalo();
             if (tipo === 'carta' && modoCarta() === 'elegida') {
                 carta = revisarCartaRegalo();
                 if (!carta) return showCustomAlert('Revisa la carta', 'Elige una carta que esté en el álbum.');
             }
-            const n = cuentasRegalo.size;
+            const n = destino.size;
             const que = tipo === 'sobres' ? `${cantidad} sobre${cantidad > 1 ? 's' : ''}`
                 : carta ? `${cantidad > 1 ? `${cantidad} copias de ` : ''}${carta.id} ${carta.n} (${nombreRz(carta.r)})`
                 : `${cantidad > 1 ? `${cantidad} cartas` : 'una carta'} al azar (cada cuenta recibe las suyas)`;
-            if (!(await showCustomConfirm('Enviar regalo', `¿Regalar ${que} a ${n} cuenta${n > 1 ? 's' : ''}?`, false))) return;
+            if (!(await showCustomConfirm('Enviar regalo', `¿Regalar ${que} a ${n} cuenta${n > 1 ? 's' : ''}${rolesRegalo.size ? ` (${[...rolesRegalo.values()].map(r => r.nombre).join(', ')})` : ''}?`, false))) return;
             const btn = document.getElementById('btnRegaloEnviar');
+            const botonNormal = btn.innerHTML;
             btn.disabled = true;
-            try {
-                const res = await fetch(`${API_REGALO}/api/owner/album/regalo`, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ numericId: loggedId, token, tipo, cantidad, cardId: carta ? carta.id : '', cuentas: [...cuentasRegalo.keys()] })
-                });
-                const d = await res.json();
-                if (!d.success) return showCustomAlert('No se pudo enviar', d.message || 'Inténtalo de nuevo.');
-                pintarResultadoRegalo(d, tipo, cantidad);
+            const ids = [...destino.keys()], total = { enviados: [], fallidos: [], noExisten: [] };
+            let error = '';
+            for (let i = 0; i < ids.length && !error; i += LOTE_REGALO) {
+                if (n > LOTE_REGALO) btn.textContent = `Enviando… ${i} de ${n} (no cierres la página)`;
+                const lote = ids.slice(i, i + LOTE_REGALO);
+                try {
+                    const d = await pedirRegalo('regalo', { tipo, cantidad, cardId: carta ? carta.id : '', cuentas: lote });
+                    if (!d.success) { error = d.message || 'Inténtalo de nuevo.'; break; }
+                    for (const k of Object.keys(total)) total[k].push(...(d[k] || []));
+                    lote.forEach(id => { if (!total.fallidos.includes(id)) destino.delete(id); });
+                } catch (e) {
+                    error = `Se cortó la conexión. Puede que ${lote.length === 1 ? 'a esa cuenta' : `a algunas de las primeras ${lote.length}`} ya le haya llegado: revísalo antes de repetir.`;
+                }
+            }
+            btn.innerHTML = botonNormal;
+            btn.disabled = false;
+            // Lo que no se envió queda en la lista de cuentas, sin roles marcados: repetir no le regala dos veces al resto
+            if (total.enviados.length || !error) {
+                pintarResultadoRegalo(total, tipo, cantidad);
                 document.getElementById('regaloResultados').hidden = true;
                 cuentasRegalo.clear();
+                destino.forEach((nick, id) => cuentasRegalo.set(id, nick));
+                rolesRegalo.clear();
+                cajasRol.forEach(c => { c.checked = false; });
                 pintarCuentasRegalo();
-                showCustomAlert('Regalo enviado', `Le llegó a ${d.enviados.length} cuenta${d.enviados.length === 1 ? '' : 's'}.`, true);
-            } catch (e) {
-                showCustomAlert('Error de Red', 'Fallo al conectar.');
-            } finally {
-                btn.disabled = false;
             }
+            const llego = `Le llegó a ${total.enviados.length} cuenta${total.enviados.length === 1 ? '' : 's'}.`;
+            if (error && !total.enviados.length) return showCustomAlert('No se pudo enviar', error);
+            if (error) return showCustomAlert('No se pudo enviar a todos', `${error} ${llego} Faltan ${destino.size}, que quedaron en la lista.`);
+            showCustomAlert('Regalo enviado', llego, true);
         }
         document.getElementById('btnRegaloEnviar').addEventListener('click', enviarRegalo);
 
